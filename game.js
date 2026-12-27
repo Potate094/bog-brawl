@@ -114,7 +114,7 @@ function smoothN(g) {
   for (let i = 0; i < a.count; i++) { const k = key(i), v = m.get(k) || [0, 0, 0]; v[0] += b.getX(i); v[1] += b.getY(i); v[2] += b.getZ(i); m.set(k, v); }
   for (let i = 0; i < a.count; i++) { const v = m.get(key(i)), l = hypot(...v) || 1; o[i * 3] = v[0] / l; o[i * 3 + 1] = v[1] / l; o[i * 3 + 2] = v[2] / l; } g.setAttribute('sn', new THREE.BufferAttribute(o, 3)); return g;
 }
-const hFoe = hullM(['#24060c', .6], .0046), hShot = hullM(['#fff3c4', 1.1], .0032), hBad = hullM(['#ff1030', 1.8], .005), hHero = hullM(['#eaffff', 1.1], .001, 1);
+const hFoe = hullM(['#24060c', .6], .0046), hShot = hullM(['#fff3c4', 1.1], .0032), hBad = hullM(['#ff1030', 1.8], .005), hHero = hullM(['#eaffff', .85], .0007, 1);
 const FOE_DAY = GFX.lin('#24060c').multiplyScalar(.6), FOE_NIGHT = GFX.lin('#ff3a22').multiplyScalar(1.3), HERO_DAY = GFX.lin('#fff0d8').multiplyScalar(.8), HERO_MENU = GFX.lin('#1e0e1a');
 const outline = (P, m) => { const o = P.o = new THREE.InstancedMesh(smoothN(P.m.geometry), m, P.cap); o.instanceMatrix = P.m.instanceMatrix; o.frustumCulled = false; o.layers.set(1); o.count = 0; scene.add(o); };
 const matE = GFX.pbr({ key: 'e', bump: .03, scale: .9, rough: .72, glow: .02, rim: [1, .62, .4], life: 1, met: 1 }), matS = GFX.pbr({ key: 's', bump: .02, scale: .55, rough: .4, glow: .55, rim: [1, .9, .6] });
@@ -206,17 +206,17 @@ const hero = new THREE.Group(); scene.add(hero); let body, footL, footR, man = n
 /* varonis ar skeletu: kājas karājas pie saknes, lai slīdiens un lēciens tās var kustināt atsevišķi */
 const HIP = 1.13, HSZ = .9, GRIP = { L: { raider: -1.35, knight: -1, valkyrie: -1 }, R: { wizard: -1.3, witch: -1.3, valkyrie: -1.3, frost: -1.3, necro: -1.3, medusa: -1.3, anubis: -1.3, hades: -1.3, storm: -1.3, knight: -.8, pirate: -.8, vampire: -.8, angel: -.8, barbarian: -.9, zeus: -.8 } };
 function person(i, hero) {
-  hero.traverse(o => { if (o.skeleton) o.skeleton.dispose(); }); hero.clear(); const id = HEROES[i].id, J = GFX.puppet('#' + id, hero, mat, hHero); J.head.scale.setScalar(['wizard', 'witch'].includes(id) ? 1.16 : 1.24); J.handL.scale.setScalar(1.02); J.handR.scale.setScalar(1.02); J.legL.knee = J.shinL; J.legR.knee = J.shinR;
+  hero.traverse(o => { if (o.skeleton) o.skeleton.dispose(); }); hero.clear(); const id = HEROES[i].id, J = GFX.puppet('#' + id, hero, mat, hHero); J.head.scale.setScalar(['ogre', 'dragon', 'storm', 'anubis'].includes(id) ? 1.12 : 1); J.handL.scale.setScalar(1.02); J.handR.scale.setScalar(1.02); J.legL.knee = J.shinL; J.legR.knee = J.shinR;
   return { body: J.hip, footL: J.legL, footR: J.legR, man: { aL: J.armL, aR: J.armR, J, gl: GRIP.L[id] || -.25, gr: GRIP.R[id] || -.3 } };
 }
 function setHero(i) { ({ body, footL, footR, man } = person(i, hero)); hero.scale.setScalar((mode === 'menu' ? .96 : 1.2) * HSZ); }
 // cilvēka poza: skrējiens, lēciens, slīdiens, vēziens vai miers
 function pose(st, a, k, dt) {
-  const { aL, aR, J } = man, s = sin(a), T = { cy: 0, hx: 0, eL: man.gl, eR: man.gr,  by: HIP, bx: .03, bz: 0, ry: 0, lL: 0, lR: 0, kL: .05, kR: .05, xL: .1, xR: .1, zL: -.16, zR: .16 };
+  const { aL, aR, J } = man, s = sin(a), T = { cy: 0, hx: 0, eL: man.gl, eR: man.gr,  by: HIP, bx: .03, bz: 0, ry: 0, lL: 0, lR: 0, kL: .05, kR: .05, xL: .1, xR: .1, zL: -.1, zR: .1 };
   if (st === 'run') Object.assign(T, { by: HIP + abs(cos(a)) * .09, bx: .16 + k * .1, ry: s * .16, bz: cos(a) * .03, lL: -s * 1.0 - .1, lR: s * 1.0 - .1, kL: .25 + max(0, cos(a)) * 1.35, kR: .25 + max(0, -cos(a)) * 1.35, xL: s * (man.gl < -.9 ? .45 : 1.05), xR: -s * (man.gr < -.7 ? .45 : .8), cy: s * -.34, hx: -.12 - k * .08, eL: min(man.gl, -.85), eR: min(man.gr, -.85) });
   if (st === 'air') Object.assign(T, { bx: .12, lL: -1.1, lR: .25, kL: 1.35, kR: .9, xL: -2.2, xR: -1.5, zL: -.6, zR: .5 });
   if (st === 'slide') Object.assign(T, { by: .46, bx: -.55, lL: -1.5, lR: -1.2, kL: .1, kR: .75, xL: .9, xR: -.9, zL: -.8, zR: .7 });
-  if (st === 'idle') Object.assign(T, { by: HIP + sin(a) * .012, xL: .05 + s * .05, xR: -.15 - s * .05 });
+  if (st === 'idle') Object.assign(T, { by: HIP + sin(a) * .012, xL: .04 + s * .04, xR: -.12 - s * .04, bz: .018, lL: -.07, lR: .05, kL: .12, cy: .06 });
   if (st === 'wave') Object.assign(T, { by: HIP + sin(a) * .012, bz: sin(a * .7) * .03, xL: -2.75, zL: -.35 + sin(a * 3.2) * .3, xR: -.2 });
   const f = st === 'run' ? 1 - exp(-28 * dt) : 1 - exp(-15 * dt), g = (o, q, v) => o[q] += (v - o[q]) * f, sw = p.swing > 0 ? p.swing / .3 : 0;
   g(body.position, 'y', T.by); footL.position.y = footR.position.y = body.position.y; g(body.rotation, 'x', T.bx); g(body.rotation, 'z', T.bz);

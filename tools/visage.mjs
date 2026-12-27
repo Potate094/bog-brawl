@@ -8,7 +8,7 @@ const g = (v, c, s) => exp(-(((v - c) / s) ** 2));
 export function visage(F, o) {
   const NY = F.o && F.o.hero ? 44 : 25, NX = NY === 44 ? 41 : 23, few = n => NY === 44 ? n : max(3, Math.round((n - 1) * .3) * 2 + 1); // monstriem retāks režģis
   const { skin, lit = skin, dark = skin, eye = '#efe6da', iris = '#5a3a22', mad = .1, jaw = 1, nose = 1, ear = 'round', teeth = 0, sc: q = 1, brow = dark, female = 0, lip, glowEye = 0 } = o, f = female ? 1 : 0, man = 1 - f, jw = clamp(jaw, .8, 1.2);
-  const wide = y => curve(WIDE, y) * mix(jw * (f ? .96 : 1.03), 1, ss(.0, .16, y)), dep = y => curve(FRONT, y) + .02, EX = .061, EY = .218, EW = .0305 + f * .0015, HU = (.0142 + f * .0032) * (1 - .22 * min(1, mad)), HL = .009 + f * .0012, tilt = .0022 + f * .0016;
+  const wide = y => curve(WIDE, y) * mix(jw * (f ? .96 : 1.03), 1, ss(.0, .16, y)), dep = y => curve(FRONT, y) + .02, EX = .061, EY = .218, EW = .0305 + f * .0015, HU = (.0126 + f * .003) * (1 - .22 * min(1, mad)), HL = .009 + f * .0012, tilt = .0022 + f * .0016;
   // augstuma karte: pamats + vaibsti
   const tip = .14, root = .24, Z = (x, y) => {
     const X = abs(x), w = wide(y), b = -.02 + dep(y) * (max(0, 1 - (X / w) ** 2.25)) ** .47; let d = 0;
@@ -21,7 +21,7 @@ export function visage(F, o) {
     return b + d; };
   const up = t => EY + tilt * t + HU * (1 - abs(t) ** 2.3) ** .75 * (1 - .12 * t) - mad * .0035 * ss(.4, -1, t) * (1 - t * t), lo = t => EY + tilt * t - HL * (1 - t * t) ** .8 * (1 + .12 * t);
   const inEye = (x, y) => { const t = (abs(x) - EX) / EW; if (abs(t) > 1.12) return 0; const k = clamp(t, -.999, .999), m = (up(k) + lo(k)) / 2, h = (up(k) - lo(k)) / 2 + .0035; return ss(1.25, .8, hypot(max(0, abs(t) - .8) * 3, (y - m) / h)); };
-  const S = lin(skin), LI = lin(lit), DK = lin(dark), RED = blend(S, [.6, .2, .14], .4), CL = (x, y) => { // krāsa: ēna dobumos, sārtums, gaisma uz kauliem
+  const S = lin(skin), LI = lin(lit), DK = lin(dark), RED = blend(S, [.58, .22, .17], .36), CL = (x, y) => { // krāsa: ēna dobumos, sārtums, gaisma uz kauliem
     const X = abs(x); let c = S.slice(); const pale = S[0] > S[1] * 1.12;
     c = blend(c, LI, clamp(.55 * g(X, .095, .03) * g(y, .182, .018) + .5 * g(x, 0, .009) * ss(.13, .15, y) * ss(.25, .22, y) + .35 * g(x, 0, .05) * g(y, .3, .03) + .3 * g(x, 0, .02) * g(y, .02, .012)));
     if (pale) c = blend(c, RED, clamp((.38 + .2 * f) * g(X, .088, .03) * g(y, .152, .022) + .4 * g(x, 0, .02) * g(y, .142, .012)));
@@ -40,7 +40,7 @@ export function visage(F, o) {
   const ys = dens([[.135, .014, 2.6], [.088, .02, .8], [.225, .026, 1.8]], -.03, .4, NY), as = dens([[0, .3, 2.2], [-.38, .16, .7], [.38, .16, .7]], -PI / 2, PI / 2, NX);
   add(NY, NX, (u, v, i, j) => { const y = ys[j], a = as[i], x = wide(y) * sin(a), e = ss(1.3, 1.57, abs(a)) * .012 + ss(.36, .4, y) * .02; return [x * (1 - e * 1.5), y, Z(x, y) - e - .013 * inEye(x, y)]; }, p => CL(p[0], p[1]), -.15);
   // acis
-  const W0 = lin(eye), IR = lin(iris), BL = [.012, .008, .01], LASH = f ? [.012, .007, .008] : blend(DK, [.02, .012, .01], .75), gl = glowEye ? F.glowOf(iris) || 1.2 : 0;
+  const W0 = lin(eye), IR0 = lin(iris), IY = (IR0[0] + IR0[1] + IR0[2]) / 3, IR = glowEye ? IR0 : IR0.map(v => mix(v, IY, .35) * .8), BL = [.012, .008, .01], LASH = f ? [.012, .007, .008] : blend(DK, [.02, .012, .01], .75), gl = glowEye ? F.glowOf(iris) || 1.2 : 0;
   LR(s => { const zc = Z(EX, EY) + .0045 - .034, ball = (dx, dy, k = 0) => zc + sqrt(max(1e-6, .034 ** 2 - dx * dx * .85 - dy * dy)) + k, X = t => s * (EX + EW * t), fl = s < 0, T = u => u * 2 - 1;
     add(few(7), few(15), (u, v) => { const t = T(u), y = mix(lo(t) - .002, up(t) + .002, v); return [X(t), y, ball(EW * t, y - EY)]; }, (p, u, v) => blend(W0, blend(W0, DK, .6), clamp(.75 * ss(.6, 1, v) + .5 * abs(T(u)) ** 4)), glowEye ? 0 : 0, fl);
     const cx = -.0012 - .0008 * mad, cy = EY + .0012, disc = (r0, r1, k, col, gw) => add(few(3), few(19), (u, v) => { const a = u * 2 * PI, r = mix(r0, r1, v), t = clamp((cx + cos(a) * r) / EW, -.98, .98), y = clamp(cy + sin(a) * r, lo(t) - .001, up(t) + .001); return [X(t), y, ball(EW * t, y - EY, k)]; }, col, gw, !fl);
@@ -52,7 +52,7 @@ export function visage(F, o) {
     // uzacs
     const bh = f ? .0056 : .0088, bc = lin(brow), BY = t => .247 + f * .007 - mad * .0085 * (1 - t) ** 2 + (.0085 + f * .003) * sin(min(1, t * 1.25) * PI * .62) - .009 * ss(.68, 1, t) + .0015 * mad * t; add(few(5), few(13), (u, v) => { const x = .0235 - .004 * mad * man + u * .073, w = bh * (u < .15 ? .72 + u * 1.85 : 1 - .82 * ss(.35, 1, u)), k = v * 2 - 1, y = BY(u) + k * w; return [s * x, y, Z(x, y) + .0048 * (1 - k * k) ** .6 - .0012]; }, (p, u, v) => bc.map(c => c * (.82 + .3 * v)), 0, fl); });
   // lūpas
-  const LP = lin(lip || '#8a4a3c'), lc = f ? LP : blend(S, LP, .6), mw = .0315 + .0035 * man, MY = t => .0895 + .0028 * t * t * (1 - .8 * min(1, mad)) - .0012 * (1 - t * t), hU = t => (.0072 + f * .0032) * (1 - t * t) ** .75 * (1 - .24 * g(t, 0, .13)), hD = t => (.009 + f * .0038) * (1 - t * t) ** .7, band = (y0, y1, bul, col) => add(few(6), few(17), (u, v) => { const t = u * 2 - 1, x = mw * t, y = mix(y0(t), y1(t), v); return [x, y, Z(x, y) + bul * sin(PI * clamp(v * .92 + .06)) ** .8 * (1 - t * t) ** .5 - .0004 + .0006]; }, col, -.15);
+  const LP = lin(lip || '#8a4a3c'), lc = f ? LP : blend(S, LP, .6), mw = .0315 + .0035 * man, MY = t => .0892 + .0042 * t * t * (1 - .8 * min(1, mad)) - .0012 * (1 - t * t), hU = t => (.0072 + f * .0032) * (1 - t * t) ** .75 * (1 - .24 * g(t, 0, .13)), hD = t => (.009 + f * .0038) * (1 - t * t) ** .7, band = (y0, y1, bul, col) => add(few(6), few(17), (u, v) => { const t = u * 2 - 1, x = mw * t, y = mix(y0(t), y1(t), v); return [x, y, Z(x, y) + bul * sin(PI * clamp(v * .92 + .06)) ** .8 * (1 - t * t) ** .5 - .0004 + .0006]; }, col, -.15);
   band(t => MY(t), t => MY(t) + hU(t), .0042 + f * .0012, (p, u, v) => blend(lc.map(c => c * .72), lc, v)); band(t => MY(t) - hD(t), t => MY(t), .0056 + f * .0016, (p, u, v) => blend(blend(lc, S, .25), blend(lc, LI, .3), sin(v * PI)).map(c => c * (v > .85 ? .7 : 1)));
   add(3, few(17), (u, v) => { const t = (u * 2 - 1) * 1.06, x = mw * t, y = MY(clamp(t, -1, 1)) + (v - .5) * .0026 * (1.15 - t * t); return [x, y, Z(x, y) + .0024 * sqrt(max(0, 1 - t * t)) + .0009]; }, blend(DK, [.03, .008, .008], .8), -.15);
   if (teeth) LR(s => add(5, 9, (u, v) => { const a = u * 2 * PI, r = .0056 * (1 - v) ** .7, y = .0905 - .025 * teeth * v; return [s * .0175 + cos(a) * r, y, Z(.0175, .083) + .0062 + sin(a) * r]; }, [.86, .82, .72], 0, 1));

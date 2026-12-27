@@ -16,7 +16,7 @@ export const SPREAD = { armL: [0, 0, -.62], armR: [0, 0, .62], foreL: [-.35, 0, 
 export function body(F, o0) {
   if (o0.clean && !o0.wear && !o0.plate && (!o0.tex || o0.tex === 'skin')) o0 = { ...o0, tex: 'none' }; const soft = o0.clean && (o0.wear || o0.plate || o0.female), o = o0.wear ? { ...o0, skin: o0.wear, lit: o0.wear2 || o0.wear, dark: o0.wear } : o0, { skin, lit = skin, dark = skin, plain = !!o0.wear, W = 1, m = 1, fat = 0, ua = .47, fa = .46, th = .52, sn = .55, tex = o0.wear ? 'cloth' : 'skin', cut = 1, neck = .84, female = 0 } = o, S = { g: 'skin', t: tex, k: .05 }, D = { k: .024 };
   F.on('hip', S).ell(skin, [0, .02, 0], [.255 * W, .19, .2]).ell(skin, [0, .16, .01], [.235 * W, .2, .185]); LR(s => F.ell(skin, [s * .12, -.06, -.11], [.145, .16, .13]));
-  F.on('chest', S).ell(skin, [0, .38, -.01], [.31 * W, .33, .235 * (m * .4 + .6)]).ell(skin, [0, .05, .01], [.245 * W, .3, .182]);
+  F.on('chest', S).ell(skin, [0, soft && female ? .42 : .38, -.01], [(soft && female ? .29 : .31) * W, .33, .235 * (m * .4 + .6)]).ell(skin, [0, .05, .01], [(soft && female ? .205 : .245) * W, .3, soft && female ? .165 : .182]);
   if (fat) F.ell(lit, [0, .06, .13 + fat * .06], [.33 * W, .33, .22 + fat * .16], 0, { k: .07 }).ell(lit, [0, -.12, .12 + fat * .05], [.35 * W, .2, .2 + fat * .13], 0, D).ell(dark, [0, .02, .37 + fat * .22], .03, 0, { cut: 1, k: .03 });
   if (soft) LR(s => { // apģērbts cilvēks: gludas formas bez muskuļu bumbām
     F.on('chest', S); if (female) F.ell(skin, [s * .1 * W, .44, .11], [.125 * W, .12, .1], 0, { k: .09 }); else F.ell(skin, [s * .13 * W, .5, .1], [.17 * W, .14, .11], 0, { k: .09 }); F.cap(skin, [s * .08, .66, -.02], [s * .42 * W, .63, -.01], .1 * m, .105 * m, { k: .08 }).ell(skin, [s * .17 * W, .45, -.12], [.16 * W, .22, .11], 0, { k: .08 });
@@ -39,7 +39,7 @@ export function body(F, o0) {
     F.on('shin' + q, S).cap(skin, [0, 0, 0], [0, -sn + .09, -.02], .092 * m, .06).ell(skin, [s * .045, -.17, -.062], [.068 * m, .165, .08 * m], 0, { k: .02 }).ell(skin, [s * -.045, -.19, -.058], [.066 * m, .165, .08 * m], 0, { k: .02 }).cap(lit, [s * -.01, -.06, .068], [0, -sn + .12, .03], .034, .026, { k: .02 }).ell(skin, [s * .055, -.2, .015], [.045 * m, .19, .055], 0, { k: .02 });
     foot(F, q, s, o0);
   });
-  F.on('chest', S).cap(o0.collar || o0.skin, [0, .62, -.01], [0, neck + .04, .07], .125 * (m * .5 + .5), .115 * (m * .5 + .5)); if (soft) return; if (!female && cut && !plain) F.cap(skin, [0, .62, .29], [0, .4, .3], .022, .02, { cut: 1, k: .05 }); F.cap(skin, [0, .68, -.29], [0, -.02, -.23], .03, .03, { cut: 1, k: .07 });
+  F.on('chest', S).cap(o0.collar || o0.skin, [0, .62, -.01], [0, neck + .04, .07], (o0.hero ? .108 : .125) * (m * .5 + .5), (o0.hero ? .092 : .115) * (m * .5 + .5)); if (soft) return; if (!female && cut && !plain) F.cap(skin, [0, .62, .29], [0, .4, .3], .022, .02, { cut: 1, k: .05 }); F.cap(skin, [0, .68, -.29], [0, -.02, -.23], .03, .03, { cut: 1, k: .07 });
 }
 export function hand(F, q, s, o) {
   const { skin, lit = skin, m = 1, hands = 'fist', claw = 0, tex = 'skin', hs = 1 } = o, S = { g: 'skin', t: tex, k: .02 }, mode = typeof hands === 'string' ? hands : hands[q], z = v => v * hs; F.on('hand' + q, S);
@@ -65,7 +65,7 @@ function plateFoot(F, s, y, c) { const B = M('sab', .006); F.cap(c, [0, y + .1, 
 
 /* ---- seja; e = acis, mad = dusmu slīpums, roar = atvērta mute ---- */
 export function person(F, o) { const { hairc, sc: q = 1 } = o; visage(F, o);
-  if (hairc) { const C = [].concat(hairc); F.on('head'); LR(s => strands(F, C, [0, 1, 2].map(i => [[s * -.02 + s * i * .03, .47 - i * .012, .03], [s * (.035 + i * .035), .435 - i * .012, .165 - i * .02], [s * (.115 + i * .022), .345, .185 - i * .025], [s * (.185 + i * .008), .22 - i * .02, .095 - i * .02]].map(v => v.map(z => z * q))), .042 * q)); }
+  if (hairc) { const C = [].concat(hairc); F.on('head'); LR(s => strands(F, C, [0, .5, 1, 1.5, 2].map(i => [[s * -.02 + s * i * .03, .47 - i * .012, .03], [s * (.035 + i * .035), .435 - i * .012, .165 - i * .02], [s * (.115 + i * .022), .345, .185 - i * .025], [s * (.185 + i * .008), .22 - i * .02, .095 - i * .02]].map(v => v.map(z => z * q))), .027 * q)); }
 }
 export function face(F, o) {
   if (o.clean) return person(F, o);
@@ -93,8 +93,8 @@ export function beard(F, c, len = .3, q = 1, n = 9, my = 0) {
   strands(F, c, Array.from({ length: n }, (_, i) => { const t = i / (n - 1) * 2 - 1, a = t * 1.15, l = len * (1 - abs(t) * .5) * (i % 2 ? .82 : 1), x = sin(a) * .125 * S * q, z = cos(a) * .15 * q + .035; return [[x, (.05 + abs(t) * .06 + my) * q, z], [x * 1.1, (-.04 + my) * q - l * .35, z + .045 * q], [x * .85 + sin(i * 2.1) * .02, -l * .75, z + .035], [x * .6 + sin(i * 1.7) * .035, -.03 - l, z + .03 + sin(i) * .02]]; }), .042 * q);
   strands(F, c, [-1, 1].flatMap(s => [[[s * .008, (.115 + dn * .3) * q, (.225 + dz) * q], [s * .055 * S * q, (.092 + dn * .5) * q, (.225 + dz) * q], [s * .1 * S * q, .03 * q, (.2 + dz * .5) * q], [s * .12 * S * q, -.06 * q, .2 * q]]]), .027 * q * (F.fine ? .72 : 1));
 }
-export function hair(F, c, len = .35, q = 1, n = 11, up = 0) { F.on('head'); const C = [].concat(c); F.ell(C[0], [0, .3 * q, -.042 * q], [.198 * q, .2 * q, .205 * q], 0, { g: 'hcap', t: 'hair', k: .02 }).add((x, y, z) => .0 + (y - .4 * q) * .62 + (z - .165 * q) * -.78, C[0], [0, .2 * q, .2 * q], .4 * q, { g: 'hcap', cut: 1, k: .01, t: 'hair' });
-  strands(F, C, Array.from({ length: n }, (_, i) => { const t = i / (n - 1) * 2 - 1, a = PI + t * 1.75, x = sin(a) * -.18 * q, z = cos(a) * .185 * q - .03, l = len * (i % 2 ? .85 : 1); return [[x * .6, .42 * q, z * .5], [x * 1.08, .3 * q, z * 1.08], [x * 1.18, .12 * q + up, z * 1.16 - .02], [x * 1.1 + sin(i * 1.9) * .02, .08 * q - l + up * 3, z * 1.25 - .02]]; }), .046 * q); }
+export function hair(F, c, len = .35, q = 1, n = 11, up = 0) { F.on('head'); const fine = F.o && F.o.hero; if (fine) n = Math.round(n * 1.7); const C = [].concat(c); F.ell(C[0], [0, .3 * q, -.042 * q], [.198 * q, .2 * q, .205 * q], 0, { g: 'hcap', t: 'hair', k: .02 }).add((x, y, z) => .0 + (y - .4 * q) * .62 + (z - .165 * q) * -.78, C[0], [0, .2 * q, .2 * q], .4 * q, { g: 'hcap', cut: 1, k: .01, t: 'hair' });
+  strands(F, C, Array.from({ length: n }, (_, i) => { const t = i / (n - 1) * 2 - 1, a = PI + t * 1.75, x = sin(a) * -.18 * q, z = cos(a) * .185 * q - .03, l = len * (i % 2 ? .85 : 1); return [[x * .6, .42 * q, z * .5], [x * 1.08, .3 * q, z * 1.08], [x * 1.18, .12 * q + up, z * 1.16 - .02], [x * 1.1 + sin(i * 1.9) * .02, .08 * q - l + up * 3, z * 1.25 - .02]]; }), (fine ? .031 : .046) * q); if (fine) strands(F, C, Array.from({ length: 13 }, (_, i) => { const t = i / 12 * 2 - 1, a = t * 1.5; return [[t * .03 * q, .492 * q, .02 * q], [sin(a) * .13 * q, (.475 - t * t * .02) * q, (-.02 - abs(t) * .01) * q], [sin(a) * .2 * q, .36 * q, (-.1 - cos(a) * .06) * q], [sin(a) * .2 * q, .2 * q, (-.1 - cos(a) * .12) * q]]; }), .026 * q); }
 
 /* ---- apģērbs un bruņas ---- */
 export function belt(F, c = LEATH, { b = 'hip', y = .1, r = [.275, .225], h = .05, buckle = GOLD, gem = 0, studs = 8, trim = 0 } = {}) {
