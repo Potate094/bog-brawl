@@ -161,10 +161,14 @@ const SND = (() => {
     setInterval(() => {
       if (C.state !== 'running') return; const o = get(), m = o.film ? 'f' + o.fn : o.menu ? 'm' : o.on ? 'p' : 'x'; if (at < C.currentTime) at = C.currentTime + .05;
       if (m !== was && m !== 'x' && was !== '') { if (was !== 'x' || o.fresh) k = 0; } if (m !== 'x') was = m; if (o.w !== lw) { lw = o.w; if (o.menu) k = 0; } if (!!o.b !== lb) { lb = !!o.b; k = Math.ceil(k / 14) * 14; if (lb) k = 0; }
-      E.mus.gain.setTargetAtTime(opt.mute || !opt.music ? 0 : m === 'x' ? .2 : .55, C.currentTime, .15);
+      E.mus.gain.setTargetAtTime(opt.mute || !opt.music ? 0 : m === 'x' ? .2 : tale ? .26 : .55, C.currentTime, .15);
       while (at < C.currentTime + .22) { const sp = o.film ? [.15, .15, .15, .112, .15, .12, .12][(o.film - 1) % 10] : o.menu ? .15 : o.b ? .102 : o.gate ? .1 : [.118, .124, .112][o.w || 0] - o.i * .008; if (!opt.mute && opt.music) E.bar16(at + (k & 1 ? sp * .06 : 0), k, { w: o.w, film: o.film, gate: o.gate, menu: o.menu, i: o.i || 0, b: o.b, sp }); k++; at += sp; }
     }, 80);
   }
+  // stāstītāja balss filmās: viens atskaņotājs visām rindām (iPhone to atļauj pēc pirmā pieskāriena); kamēr viņš runā, mūzika pieklust
+  const teller = new Audio(); let tale = false; teller.onended = teller.onerror = () => { tale = false; };
+  const hush = () => { tale = false; teller.pause(); };
+  const talk = n => { hush(); if (opt.mute) return; tale = true; teller.src = `voice/${n}.mp3`; teller.play().catch(e => { if (e.name !== 'AbortError') tale = false; }); };
   const LOW = { hit: 1, step: 1, shot: 1, gem: 1 };
-  return { engine, opt, start, on: () => !!C && C.state === 'running', stop: () => C && C.suspend(), resume: () => C && C.resume(), set charge(v) { engine.c = v; }, play(n, gap = .05) { if (!C || opt.mute || C.state !== 'running' || !E.S[n]) return; const t = C.currentTime; if (t - (last[n] || -9) < gap || E.live > (LOW[n] ? 34 : 70)) return; last[n] = t; E.S[n](t); } };
+  return { engine, opt, start, talk, hush, on: () => !!C && C.state === 'running', stop: () => { teller.pause(); if (C) C.suspend(); }, resume: () => { if (tale) teller.play().catch(hush); if (C) C.resume(); }, set charge(v) { engine.c = v; }, play(n, gap = .05) { if (!C || opt.mute || C.state !== 'running' || !E.S[n]) return; const t = C.currentTime; if (t - (last[n] || -9) < gap || E.live > (LOW[n] ? 34 : 70)) return; last[n] = t; E.S[n](t); } };
 })();

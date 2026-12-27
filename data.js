@@ -427,8 +427,9 @@ const STORY = [
   ['Baal sits on the last gate. He planned all of this.', 'The last one. After this I would love a nap.', 'Baal is beaten. We only wanted to see the sky, he says. The ninth gate closes.']
 ];
 /* intro un beigas: [teksts, sekundes] */
-const INTRO = [['Atlas has carried the world for ten thousand years.', 5.6], ['He never slept. Until one night, a voice whispered: close your eyes. Just for a second.', 6.6], ['And he did.', 3.4], ['The world cracked in nine places. They had been waiting down there for a very long time.', 6.6], ['Atlas turned himself to stone to hold the nine gates. But even stone gets tired.', 6.2], ['Somebody has to close them. Somebody small, brave and a little bit crazy.', 6], ['', 4.4]];
-const OUTRO = [['Nine gates are closed. For the first time in years, it is quiet.', 6], ['Atlas opened one eye. Thank you, he said. Could you hold this for a minute?', 7], ['That was three weeks ago.', 6], ['', 5]];
+/* filmas: teksts, kadra ilgums, stāstītāja balss ilgums (voice/) */
+const INTRO = [['Atlas has carried the world for ten thousand years.', 5.6, 3.7], ['He never slept. Until one night, a voice whispered: close your eyes. Just for a second.', 8.6, 7.3], ['And he did.', 3.6, 0.8], ['The world cracked in nine places. They had been waiting down there for a very long time.', 7.2, 5.7], ['Atlas turned himself to stone to hold the nine gates. But even stone gets tired.', 6.8, 5.4], ['Somebody has to close them. Somebody small, brave and a little bit crazy.', 7.2, 5.9], ['', 4.4, 1.2]];
+const OUTRO = [['Nine gates are closed. For the first time in years, it is quiet.', 6.2, 4.7], ['Atlas opened one eye. Thank you, he said. Could you hold this for a minute?', 7, 5.1], ['That was three weeks ago.', 6, 1.5], ['', 5]];
 /* pamācību kartītes: parādās, kad lietu satiec pirmo reizi, un visas ir izlasāmas pie Help */
 const TUTS = {
   move: ['shoe', 'Moving', matchMedia('(pointer:coarse)').matches ? 'Drag on the left side to run and on the right side to look around. Jump again in the air. Slide downhill to go fast.' : 'W A S D to run, drag with the mouse to look around. Space jumps, press it again in the air. Hold Shift to slide downhill.'],
