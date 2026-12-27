@@ -4,7 +4,7 @@ let rng = Math.random; const random = () => rng(), seeded = s => () => { s = s +
 const rnd = (a, b) => a + random() * (b - a), pick = a => a[floor(random() * a.length)], clamp = (v, a, b) => min(b, max(a, v));
 const PC = !matchMedia('(pointer:coarse)').matches, DESK = /Electron/.test(navigator.userAgent); // dators; datora lietotne
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const R = 160;                                   // pasaules rādiuss
+const R = 240;                                   // pasaules rādiuss
 
 /* ---------- saglabāšana ---------- */
 let save = { gold: 0, own: [], hero: 0, hid: 'raider', shop: {}, gems: 0, ws: 2, bs: 2, a: {}, n: {}, m: {}, wh: {}, best: 0, wins: 0, mute: 0 };
@@ -52,7 +52,7 @@ const matGold = GFX.pbr({ key: 'g', metal: 1, rough: .25, bump: .01, glow: .25 }
 
 let WD = 0, ST = 0, MP = MAPS.list[0]; // pasaule: 0 Zeme, 1 Debesis, 2 Elle
 // taka: divi līkloči cauri vidum un loks apkārt; atgriež attālumu līdz takas vidum
-function path(x, z) { const a = WD * 2.1 + ST * 1.3, d = hypot(x, z), t = atan2(z, x); return min(abs(x - (sin(z * .055 + a) - sin(a)) * 13) * .9, abs(z - (sin(x * .05 + 1 + a) - sin(1 + a)) * 12) * .9, abs(d - 60 - sin(t * 3 + a) * 5), abs(d - 116 - sin(t * 4 + a * 2) * 7)); }
+function path(x, z) { const a = WD * 2.1 + ST * 1.3, d = hypot(x, z), t = atan2(z, x); return min(abs(x - (sin(z * .055 + a) - sin(a)) * 13) * .9, abs(z - (sin(x * .05 + 1 + a) - sin(1 + a)) * 12) * .9, abs(d - 60 - sin(t * 3 + a) * 5), abs(d - 116 - sin(t * 4 + a * 2) * 7), abs(d - 182 - sin(t * 5 + a) * 9)); }
 function H(x, z) {
   const d = hypot(x, z); let h = MP.h(x, z), q0 = -1; if (d < 22) { const k = clamp((d - 4) / 18, 0, 1); h *= k * k * (3 - 2 * k); }
   if (MP.flatPath && h > .4) { q0 = path(x, z); if (q0 < 11) { const u = clamp((11 - q0) / 5, 0, 1); h += (.4 - h) * u * u * (3 - 2 * u); } } // kanjonos taka iet pa ieleju
@@ -60,7 +60,7 @@ function H(x, z) {
   if (h < -1.4) { const q = path(x, z); if (q < 7) { const u = clamp((7 - q) / 4, 0, 1); h += (-1.4 - h) * u * u * (3 - 2 * u); } } // taka vienmēr sausa
   return d > R - 5 ? h - (d - R + 5) ** 2 * .06 : h;
 }
-const landG = new THREE.PlaneGeometry(380, 380, 220, 220).rotateX(-PI / 2);
+const landG = new THREE.PlaneGeometry(540, 540, 270, 270).rotateX(-PI / 2);
 function land() {
   const g = landG, p = g.attributes.position, c = [], t = new THREE.Color(), [lo, mid, hi, moss, trail] = MP.c.map(q => new THREE.Color(q));
   for (let i = 0; i < p.count; i++) {
@@ -107,7 +107,7 @@ class Pack extends Pool {
 for (const k in SKINS) if (k[0] !== '@') for (const i of [0, 1]) pools[k + i] = new Pack(GFX.skin(k, i), 130);
 const hBoss = hullM(['#24060c', .6], .0012), matB = [0, 1, 2, 3, 4].map(i => GFX.pbr({ key: 'b' + i, bump: .035, scale: .7, rough: .7, glow: .02, rim: [1, .6, .4] })); hBoss.uniforms.c = hFoe.uniforms.c; BOSS.init(scene, matB, hBoss, smoothN);
 const SHOT = ['missile', 'fireball', 'frost', 'skull', 'bat', 'potion', 'pike', 'hammer', 'scythe', 'pea', 'needle', 'cone', 'cheese', 'nut', 'bee', 'bones', 'spore', 'arrow', 'fist', 'jav'];
-for (const k in TINY_GEO) pools[k + '_'] = new Pool(TINY_GEO[k], { gem: 260, bit: 240, pot: 130, stem: 130, bloom: 130, spore: 120, needle: 120, pea: 130 }[k] || 60, { gem: matGem, coin: matGold, dia: matGem, net: matS, heart: matS, magnet: matS }[k] || (SHOT.includes(k) ? matS : matI)); for (const k of SHOT) outline(pools[k + '_'], k === 'spore' ? hBad : hShot);
+for (const k in TINY_GEO) pools[k + '_'] = new Pool(TINY_GEO[k], { gem: 260, bit: 240, pot: 150, stem: 150, bloom: 150, spore: 120, needle: 120, pea: 130 }[k] || 60, { gem: matGem, coin: matGold, dia: matGem, net: matS, heart: matS, magnet: matS }[k] || (SHOT.includes(k) ? matS : matI)); for (const k of SHOT) outline(pools[k + '_'], k === 'spore' ? hBad : hShot);
 pools.tail = new Pool(new THREE.CylinderGeometry(0, 1, 1, 6, 1, true).translate(0, .5, 0).rotateX(-PI / 2), 160, glow(.5, '#fff', 1, 1.6));
 pools.ray = new Pool(new THREE.CylinderGeometry(1, 1.25, 1, 14, 1, true).translate(0, .5, 0), 40, glow(.16, '#fff', 1, 1.5));
 pools.shadow = new Pool(new THREE.CircleGeometry(1, 12).rotateX(-PI / 2), 260, glow(.22, '#34182b'));
@@ -117,12 +117,12 @@ pools.ball = new Pool(new THREE.SphereGeometry(1, 12, 9), 40, glow(.42, '#fff', 
 pools.beam = new Pool(new THREE.CylinderGeometry(1, .5, 1, 5), 50, glow(.95, '#fff', 0, 9));
 pools.laser = new Pool(new THREE.CylinderGeometry(1, 1, 1, 12, 1, true).rotateX(PI / 2).translate(0, 0, .5), 14, glow(.55, '#fff', 1, 2.2)); pools.wall = new Pool(new THREE.CylinderGeometry(1, 1.02, 1, 56, 1, true).translate(0, .5, 0), 10, glow(.3, '#fff', 1, 1.8)); outline(pools.boulder = new Pool(flat(new THREE.IcosahedronGeometry(1, 0)), 40, matI), hBad); pools.spear = new Pool(new THREE.CylinderGeometry(0, 1, 1, 6).translate(0, .5, 0), 70, matGold);
 pools.arc = new Pool(new THREE.RingGeometry(.55, 1, 20, 1, PI / 2 - 1.1, 2.2).rotateX(PI / 2), 8, glow(.75, '#fff', 0, 1.5));
-pools.chest = new Pool(WORLD_GEO.chest, 40); for (const k of ['tbox', 'tlid']) outline(pools[k] = new Pool(WORLD_GEO[k], 8, matS), hShot); for (const k of ['well', 'fight', 'greed']) pools['t_' + k] = new Pool(WORLD_GEO['t_' + k], 14); for (const k of ['owl', 'horse', 'apple', 'sisy', 'scroll', 'digx']) outline(pools['x_' + k] = new Pool(WORLD_GEO[k], 2, matS), hShot); outline(pools.crown = new Pool(WORLD_GEO.crown, 12, matS), hShot); pools.orb = new Pool(WORLD_GEO.orb, 24, matS);
+pools.chest = new Pool(WORLD_GEO.chest, 48); for (const k of ['tbox', 'tlid']) outline(pools[k] = new Pool(WORLD_GEO[k], 8, matS), hShot); for (const k of ['well', 'fight', 'greed']) pools['t_' + k] = new Pool(WORLD_GEO['t_' + k], 20); for (const k of ['owl', 'horse', 'apple', 'sisy', 'scroll', 'digx']) outline(pools['x_' + k] = new Pool(WORLD_GEO[k], 2, matS), hShot); outline(pools.crown = new Pool(WORLD_GEO.crown, 12, matS), hShot); pools.orb = new Pool(WORLD_GEO.orb, 24, matS);
 pools.camp = new Pool(WORLD_GEO.brazier, 2); pools.atlas = new Pool(WORLD_GEO.atlas, 1); pools.globe = new Pool(WORLD_GEO.globe, 1); pools.gate = new Pool(new THREE.CircleGeometry(1, 40), 4, glow(.5, '#fff', 1, 1.6)); pools.phoenix = new Pool(WORLD_GEO.phoenix, 2, matS); for (const k of ['zap', 'swords', 'eye']) outline(pools[k + 'S'] = new Pool(WORLD_GEO[k], 8, matS), hShot);
 pools.flame = new Pool(WORLD_GEO.flame, 190, new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(2.6, 1.7, 1.3) }));
 
 /* koki un akmeņi */
-const cells = new Map(), key = (x, z) => floor((x + 200) / 6) * 1000 + floor((z + 200) / 6);
+const cells = new Map(), key = (x, z) => floor((x + 300) / 6) * 1000 + floor((z + 300) / 6);
 let flora = [];
 function plantAll() {
   for (const f of flora) { scene.remove(f.mesh); f.mesh.dispose(); } flora = []; cells.clear(); let seed = 7 + WD * 13 + ST * 101; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -130,8 +130,8 @@ function plantAll() {
   const field = (kind, n, shadow, leaf) => { const mesh = new THREE.InstancedMesh(MAPS.geo(kind, leaf), matT, n), f = { mesh, l: [], shadow }; mesh.frustumCulled = false; mesh.castShadow = shadow; mesh.receiveShadow = true; scene.add(mesh); flora.push(f); return f; };
   const marks = [], put = t => { const c = key(t.x, t.z); cells.has(c) ? cells.get(c).push(t) : cells.set(c, [t]); };
   // lielie objekti: tālu cits no cita, prom no takas, ar vairākām sadursmju vietām
-  for (const [kind, n, sc, rad, hit] of MP.big) {
-    const f = field(kind, n, true);
+  for (const [kind, n0, sc, rad, hit] of MP.big) {
+    const n = ceil(n0 * 1.9), f = field(kind, n, true);
     for (let i = 0; i < n; i++) {
       let x, z, g = 0, ok; do { const a = r() * PI * 2, d = 20 + sqrt(r()) * (R - 32); x = cos(a) * d; z = sin(a) * d; const y = H(x, z); ok = path(x, z) > rad * .7 + 2.5 && y > GFX.WL + (kind === 'hut' ? -.9 : .25) && !marks.some(m => hypot(m.x - x, m.z - z) < m.r + rad + 7) && max(...[0, 1, 2, 3].map(q => abs(H(x + cos(q * 1.571) * rad * .6, z + sin(q * 1.571) * rad * .6) - y))) < (g > 150 ? 3.2 : 1.5); } while (!ok && g++ < 260); if (!ok) continue;
       const s = sc[0] + r() * (sc[1] - sc[0]), ry = r() * 6.28, t = { x, z, s, ry, r: 0, tall: true, big: 1, mesh: f.mesh, m: new Float32Array(16) }, c = cos(ry), q = sin(ry); marks.push({ x, z, r: rad * s }); f.l.push(t); setTree(t);
@@ -153,8 +153,8 @@ function plantAll() {
       const s = sc[0] + r() * (sc[1] - sc[0]); D.position.set(x, y0 === undefined ? H(x, z) - .04 : y0 + r() * .015, z); D.rotation.set(0, r() * 6.28, 0); D.scale.setScalar(s); D.updateMatrix(); f.l.push({ x, z, s, m: new Float32Array(D.matrix.elements) }); }
   };
   if (window.dumpis) window.MARKS = marks;
-  for (const q of MP.add) add(...q);
-  for (const q of MP.deco) deco(...q);
+  for (const [k, n, ...q] of MP.add) add(k, ceil(n * 2), ...q);
+  for (const [k, n, ...q] of MP.deco) deco(k, ceil(n * 1.8), ...q);
 }
 plantAll();
 function setWorld(w, s = 0) { if (w === WD && s === ST && !CO.seed) return; WD = w; ST = s; MP = MAPS.list[w * 3 + s]; land(); plantAll(); LAND = chart(); }
@@ -209,7 +209,7 @@ let W = 1, HH = 1, Z = 1, turned = false; // spēles laukuma izmērs; turned: te
 let mode = 'menu', G, S, yaw = 0, pitch = .5, shake = 0, clock = 0;
 const p = { x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, dir: 0, ground: true, jumps: 0, slide: false, sq: 0 }, inp = { x: 0, y: 0, slide: false, jump: 0 };
 /* ---------- spēle kopā: saimnieka ierīce vada briesmoņus, katrs spēlētājs pats rēķina savu varoni un laupījumu ---------- */
-const CV = 12, A64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', PCOL = ['#ffd24a', '#7fd4ff', '#8dff8a', '#ff9ad8'], CS = ['run', 'air', 'slide', 'idle'];
+const CV = 13, A64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', PCOL = ['#ffd24a', '#7fd4ff', '#8dff8a', '#ff9ad8'], CS = ['run', 'air', 'slide', 'idle'];
 const num = (v, a = -1e9, b = 1e9) => { v = +v; return v === v ? min(b, max(a, v)) : 0; }, e2 = v => { v = clamp(Math.round(v), 0, 4095); return A64[v >> 6] + A64[v & 63]; }, d2 = (s, i) => (A64.indexOf(s[i]) << 6) + A64.indexOf(s[i + 1]), KS = () => CO.ks || (CO.ks = Object.keys(FOES)), HK = o => { const q = {}; for (const k in o) if (/^(k|o)$/.test(k)) q[k] = String(o[k]).slice(0, 6); else if (/^[a-z]{1,4}$/.test(k)) q[k] = num(o[k]); return q; };
 const CO = {
   on: 0, host: 0, guest: 0, run: 0, seed: 0, tier: 0, echo: 0, slot: 0, rid: 0, code: '', link: null, msg: '', mates: new Map(), q: [], dm: new Map(), acts: [], acc: 0, hb: 0, hit: -1,
@@ -260,16 +260,16 @@ const CO = {
   /* saimnieka momentuzņēmums 10 reizes sekundē */
   flush() {
     if (CO.guest) { const d = []; for (const e of G.foes) { const q = CO.dm.get(e.id), s = e.sl > (e.sl0 || 0) + .1 ? r1(e.sl) : 0, st = e.stone > G.t && !(e.st0 > G.t) ? r1(e.stone - G.t) : 0; if (s) e.sl0 = e.sl; if (st) e.st0 = e.stone; if (q || s || st) { const o = q || [0, 0, 0]; d.push([e.id, r1(o[0]), r1(o[1]), r1(o[2]), s, st]); } } CO.dm.clear(); const s = CO.me(); do CO.send({ k: 'u', r: CO.rid, s, d: d.splice(0, 90), a: CO.acts.splice(0, 20) }); while (d.length); return; }
-    const ks = KS(); let f = ''; const b = []; for (const e of G.foes) { if (e.dead) continue; if (e.boss || e.mini) { const q = e.an; b.push([e.id, ks.indexOf(e.k), r1(e.x), r1(e.z), r2(e.s), Math.round(max(0, e.hp)), Math.round(e.max), (e.sl > 0 ? 1 : 0) | (e.stone > G.t ? 2 : 0) | (e.rage ? 4 : 0) | (e.fl > 0 ? 8 : 0) | (e.last ? 16 : 0), r1(e.ly || 0), r2(atan2(sin(e.face), cos(e.face))), e.boss || 0, e.n, q ? [q.k, r2(q.t), r2(q.w), r2(q.d), q.n || 1] : 0, r2(e.mv || 0), r1(e.dmg), e.loot || 0, r2(e.r)]); continue; } f += e2(e.id) + A64[ks.indexOf(e.k)] + A64[(e.el ? 1 : 0) | (e.sl > 0 ? 2 : 0) | (e.stone > G.t ? 4 : 0) | (e.fu ? e.fu > 10 ? 16 : 8 : 0) | (e.fl > 0 ? 32 : 0)] + e2((e.x + 170) * 12) + e2((e.z + 170) * 12) + A64[clamp(Math.ceil(e.hp / e.max * 63), 0, 63)] + A64[clamp(Math.round(e.s * 18), 0, 63)]; }
+    const ks = KS(); let f = ''; const b = []; for (const e of G.foes) { if (e.dead) continue; if (e.boss || e.mini) { const q = e.an; b.push([e.id, ks.indexOf(e.k), r1(e.x), r1(e.z), r2(e.s), Math.round(max(0, e.hp)), Math.round(e.max), (e.sl > 0 ? 1 : 0) | (e.stone > G.t ? 2 : 0) | (e.rage ? 4 : 0) | (e.fl > 0 ? 8 : 0) | (e.last ? 16 : 0), r1(e.ly || 0), r2(atan2(sin(e.face), cos(e.face))), e.boss || 0, e.n, q ? [q.k, r2(q.t), r2(q.w), r2(q.d), q.n || 1] : 0, r2(e.mv || 0), r1(e.dmg), e.loot || 0, r2(e.r)]); continue; } f += e2(e.id) + A64[ks.indexOf(e.k)] + A64[(e.el ? 1 : 0) | (e.sl > 0 ? 2 : 0) | (e.stone > G.t ? 4 : 0) | (e.fu ? e.fu > 10 ? 16 : 8 : 0) | (e.fl > 0 ? 32 : 0)] + e2((e.x + 250) * 8) + e2((e.z + 250) * 8) + A64[clamp(Math.ceil(e.hp / e.max * 63), 0, 63)] + A64[clamp(Math.round(e.s * 18), 0, 63)]; }
     for (let i = 0, l = [], n = 0; i <= CO.q.length; i++) { const a = CO.q[i], z = a ? JSON.stringify(a).length + 1 : 0; if (l.length && (!a || n + z > 3400)) { CO.send({ k: 'e', r: CO.rid, e: l }); l = []; n = 0; } if (a) { l.push(a); n += z; } } CO.q = [];
     CO.send({ k: 's', r: CO.rid, t: r2(G.t), i: G.idol.st, md: G.midas, sw: r1(G.swarm), wv: r1(G.wave), fu: r1(G.fu), f, b, p: [[0, ...CO.me()], ...[...CO.mates.values()].filter(m => m.live).map(m => [m.slot, r1(m.tx), r1(m.ty), r1(m.tz), r2(m.td), max(0, CS.indexOf(m.st)), Math.round(m.hp * 100), m.down ? 1 : 0, r1(m.vx), r1(m.vz), -1])] });
   },
   snap(d) {
     const df = num(d.t) - G.t; G.t += abs(df) > 1 ? df : df * .15; const o = G.idol, st = num(d.i, 0, 3); if (o.st < 3 && !(o.st === .5 && st < 1) && st !== o.st) { o.st = st; o.c = 0; o.in = false; } G.midas = floor(num(d.md, 0, 20)); G.swarm = num(d.sw, 0); G.wave = num(d.wv); G.fu = num(d.fu, 0);
     for (const q of (d.p || []).slice(0, 4)) { const m = CO.mates.get('s' + floor(num(q[0], 0, 3))); if (m && m.slot !== CO.slot) CO.pose(m, q.slice(1)); }
-    const old = new Map(G.foes.map(e => [e.id, e])), f = String(d.f || '').slice(0, 4000), ks = KS(), Q = TIERS[G.tier], dm = 1.1 * Q.dmg * (1 + G.t / 60 * .15), put = (id, k, x, z, mk) => { let e = old.get(id); if (e && e.k !== k) { old.delete(id); e.dead = true; e = null; } if (!e) { e = { id, k, x, z, y: H(x, z), kx: 0, kz: 0, fl: 0, sl: 0, a: rnd(0, 6), cd: 9, st: 0, up: 0, face: 0, ...mk() }; G.foes.push(e); } else old.delete(id); e.vx = (x - (e.tx === undefined ? x : e.tx)) * 10; e.vz = (z - (e.tz === undefined ? z : e.tz)) * 10; if (hypot(e.vx, e.vz) > 60) e.vx = e.vz = 0; if (hypot(x - e.x, z - e.z) > 14) { e.x = x; e.z = z; } e.tx = x; e.tz = z; return e; };
+    const old = new Map(G.foes.map(e => [e.id, e])), f = String(d.f || '').slice(0, 4000), ks = KS(), Q = TIERS[G.tier], dm = 1.1 * Q.dmg * (1 + G.t / 60 * SLOW * .15), put = (id, k, x, z, mk) => { let e = old.get(id); if (e && e.k !== k) { old.delete(id); e.dead = true; e = null; } if (!e) { e = { id, k, x, z, y: H(x, z), kx: 0, kz: 0, fl: 0, sl: 0, a: rnd(0, 6), cd: 9, st: 0, up: 0, face: 0, ...mk() }; G.foes.push(e); } else old.delete(id); e.vx = (x - (e.tx === undefined ? x : e.tx)) * 10; e.vz = (z - (e.tz === undefined ? z : e.tz)) * 10; if (hypot(e.vx, e.vz) > 60) e.vx = e.vz = 0; if (hypot(x - e.x, z - e.z) > 14) { e.x = x; e.z = z; } e.tx = x; e.tz = z; return e; };
     const flag = (e, sl, sto, fl) => { if (sl) { e.sl = max(e.sl, .16); e.sl0 = max(e.sl0 || 0, e.sl); } if (sto && !(e.stone > G.t)) e.stone = e.st0 = G.t + .16; if (fl) e.fl = max(e.fl, .08); };
-    for (let i = 0; i + 10 <= f.length; i += 10) { const k = ks[A64.indexOf(f[i + 2])], g = A64.indexOf(f[i + 3]); if (!k || g < 0) continue; const F = FOES[k], el = g & 1, fu = g & 16 ? 100 : g & 8 ? 10 : undefined, s = A64.indexOf(f[i + 9]) / 18; const e = put(d2(f, i), k, d2(f, i + 4) / 12 - 170, d2(f, i + 6) / 12 - 170, () => ({ s, el: !!el, fu, v: F.v, r: F.r * (el ? 1.7 : 1) * (fu ? fu > 10 ? 1.75 : 1.3 : 1), xp: F.xp * (el ? 12 : fu ? fu > 10 ? 25 : 5 : 1), dmg: F.dmg * dm * (fu ? fu > 10 ? 4 : 2 : 1) })); e.max = 63; e.hp = max(1, A64.indexOf(f[i + 8])); flag(e, g & 2, g & 4, g & 32); }
+    for (let i = 0; i + 10 <= f.length; i += 10) { const k = ks[A64.indexOf(f[i + 2])], g = A64.indexOf(f[i + 3]); if (!k || g < 0) continue; const F = FOES[k], el = g & 1, fu = g & 16 ? 100 : g & 8 ? 10 : undefined, s = A64.indexOf(f[i + 9]) / 18; const e = put(d2(f, i), k, d2(f, i + 4) / 8 - 250, d2(f, i + 6) / 8 - 250, () => ({ s, el: !!el, fu, v: F.v, r: F.r * (el ? 1.7 : 1) * (fu ? fu > 10 ? 1.75 : 1.3 : 1), xp: F.xp * (el ? 12 : fu ? fu > 10 ? 25 : 5 : 1), dmg: F.dmg * dm * (fu ? fu > 10 ? 4 : 2 : 1) })); e.max = 63; e.hp = max(1, A64.indexOf(f[i + 8])); flag(e, g & 2, g & 4, g & 32); }
     for (const q of (d.b || []).slice(0, 12)) { const k = ks[num(q[1], 0, 63)]; if (!k) continue; const g = num(q[7]), e = put(num(q[0], 0, 4095), k, num(q[2], -R, R), num(q[3], -R, R), () => ({ s: num(q[4], .1, 12), boss: num(q[10], 0, 99) || undefined, mini: num(q[10]) ? undefined : 1, n: String(q[11]).slice(0, 40), v: 4, r: num(q[16], 0, 20), xp: 40, loot: num(q[15], 0, 5), last: !!(g & 16), dmg: num(q[14], 0, 1e5) })); e.hp = num(q[5], 0); e.max = num(q[6], 1); e.rage = g & 4; e.ly = num(q[8], 0, 40); e.tf = num(q[9], -7, 7); e.tm = num(q[13], 0, 1); const a = q[12]; if (Array.isArray(a)) { const t = num(a[1], 0); if (e.an && e.an.k === a[0] && abs(e.an.t - t) < .4) e.an.t += (t - e.an.t) * .3; else e.an = { k: String(a[0]).slice(0, 8), t }; e.an.w = num(a[2], .01, 20); e.an.d = num(a[3], .02, 30); e.an.n = num(a[4], 1, 5); } else e.an = null; flag(e, g & 1, g & 2, g & 8); }
     for (const e of old.values()) e.dead = true; if (!G.foes.some(e => e.boss && !e.dead)) G.boss = null;
   },
@@ -285,7 +285,7 @@ const CO = {
   go() { if (!CO.host) return; CO.rid = floor(Math.random() * 1e9) + 1; CO.run = 0; const t = tier(), sd = floor(Math.random() * 2 ** 30) + 1; CO.begin(sd, t); const q = o => [r1(o.x), r1(o.z), r2(o.ry)]; CO.goMsg = { k: 'go', r: CO.rid, seed: sd, t, i: q(G.idol), h: G.chests.map(q), c: G.camps.map(o => [...q(o), Object.keys(SHRINES).indexOf(o.k)]) }; CO.send(CO.goMsg); },
   begin(sd, t, d) {
     CO.tier = t; CO.run = 1; CO.miss = 0; CO.seed = sd; CO.q = []; CO.acts = []; CO.dm.clear(); CO.acc = 0; for (const m of CO.mates.values()) { m.live = m.down = 0; CO.undoll(m); } start(); p.x = CO.slot * 1.8 - 2; p.z = CO.slot % 2 * 1.4; p.y = camY = H(p.x, p.z); if (!d) return; G.foes = []; const at = (o, q) => { o.x = num(q[0], -R, R); o.z = num(q[1], -R, R); o.ry = num(q[2], -9, 9); o.y = H(o.x, o.z); return o; }, sk = Object.keys(SHRINES);
-    if (Array.isArray(d.i)) at(G.idol, d.i); if (Array.isArray(d.h)) G.chests = d.h.slice(0, 60).map(q => at({}, q)); if (Array.isArray(d.c)) G.camps = d.c.slice(0, 40).map(q => at({ c: 0, k: sk[num(q[3], 0, sk.length - 1)] || 'well' }, q));
+    if (Array.isArray(d.i)) at(G.idol, d.i); if (Array.isArray(d.h)) G.chests = d.h.slice(0, 60).map(q => at({}, q)); if (Array.isArray(d.c)) G.camps = d.c.slice(0, 40).map(q => at({ c: 0, k: sk[num(q[3], 0, sk.length - 1)] || 'well' }, q)); solids();
   },
   tick(dt) {
     const k = 1 - exp(-12 * dt); for (const m of CO.mates.values()) if (m.live) { if (hypot(m.tx - m.x, m.tz - m.z) > 12) { m.x = m.tx; m.z = m.tz; m.y = m.ty; } m.x += (m.tx + m.vx * .1 - m.x) * k; m.z += (m.tz + m.vz * .1 - m.z) * k; m.y += (m.ty - m.y) * k; m.d += atan2(sin(m.td - m.d), cos(m.td - m.d)) * k; }
@@ -322,12 +322,13 @@ function reset(demo) {
   G = { tier: demo ? 0 : tier(), gain: [], sh: S.shield, hitAt: -9, still: 0, mi: 0, eggs: [], wish: 0, bk: 0, id: h.id, pals: [], breath: 0, t: 0, hp: S.hp, lvl: 1, xp: 0, need: 4, kills: 0, gold: 0, foes: [], shots: [], zones: [], pw: 4, bad: [], drops: [], bits: [], fx: [], nums: [], arms: [], pas: {}, items: [], chests: [], camps: [], bossI: 0, midas: 0, haz: [], swarm: 0, sw: 0, boss: null, inv: 0, spawn: 0, wave: 0, opened: 0, pend: 0, rr: 2, won: false, endless: 0, pots: [], broke: 0, gems: 0, sum: 0, got: [], buf: {}, med: 0, px: {}, fu: 0, fs: 0 };
   Object.assign(p, { x: 0, y: H(0, 0), z: 0, vx: 0, vz: 0, vy: 0, dir: 0, ground: true, jumps: 0, slide: false, roll: 0 });
   addArm(h.w);
-  const spot = (a, b, big) => { for (let i = 0; i < 300; i++) { const an = rnd(0, PI * 2), d = rnd(a, b), x = cos(an) * d, z = sin(an) * d; let ok = H(x, z) > GFX.WL + .3; if (big) { const q = path(x, z); if (q < (big > 1 ? 6.5 : 5.5) || q > (big > 1 ? 11 : 9) || max(...[0, 1, 2, 3].map(i => abs(H(x + cos(i * 1.571) * 3, z + sin(i * 1.571) * 3) - H(x, z)))) > 1.5) ok = false; } near(x, z, t => { if (hypot(t.x - x, t.z - z) < (big > 1 ? 7.5 : big ? 5 : 3)) ok = false; }); for (const o of [...G.chests, ...G.camps, ...(G.idol ? [G.idol] : [])]) if (hypot(o.x - x, o.z - z) < (big || o === G.idol ? 18 : 12)) ok = false; if (ok) return { x, z, y: H(x, z) }; } const x = rnd(-90, 90), z = rnd(-90, 90); return { x, z, y: H(x, z) }; };
-  if (CO.seed) rng = seeded(CO.seed); setWorld(TIERS[G.tier].w, TIERS[G.tier].s); p.y = H(0, 0); G.chests.push({ x: 5, z: -9, y: H(5, -9), ry: -.5 }); G.hearth = { ...FIRE, y: H(FIRE.x, FIRE.z) }; G.idol = { ...spot(62, 96, 2), c: 0, st: 0, t: 0 }; G.idol.ry = atan2(-G.idol.x, -G.idol.z);
-  for (let i = 0; i < 12; i++) { const e = spawn(WORLDS[WD].arena[0][0], { net: 1 }); e.x = (i % 6 - 2.5) * 3.2; e.z = -17 - floor(i / 6) * 3.5; e.y = H(e.x, e.z); } for (let i = 0; i < 26; i++) G.chests.push({ ...spot(20, 146), ry: rnd(0, 6) });
-  for (let i = 0; i < 18; i++) G.camps.push({ ...spot(i < 9 ? i ? 28 : 18 : 80, i < 9 ? i ? 88 : 30 : 144, 1), ry: rnd(0, 6.28), c: 0, k: ['well', 'greed', 'well', 'fight', 'well', 'well', 'fight', i > 9 ? 'well' : 'greed', 'well'][i % 9] });
-  if (CO.seed) { rng = Math.random; CO.seed = 0; } if (!demo) hide();
-  for (let i = 0; i < 72; i++) addPot(1); if (demo) return; if (!save.n.runs) [['loot', -3.4, -5.5, .5], ['loot', 1.2, -6, .6], ['dia', -.8, -10, .3]].forEach(([k, x, z, s], i) => Object.assign(G.pots[i], { k, x, z, s, y: H(x, z), new: 1 })); count('runs');
+  const spot = (a, b, big) => { for (let i = 0; i < 300; i++) { const an = rnd(0, PI * 2), d = rnd(a, b), x = cos(an) * d, z = sin(an) * d; let ok = H(x, z) > GFX.WL + .3; if (big) { const q = path(x, z); if (q < (big > 1 ? 6.5 : 5.5) || q > (big > 1 ? 11 : 9) || max(...[0, 1, 2, 3].map(i => abs(H(x + cos(i * 1.571) * 3, z + sin(i * 1.571) * 3) - H(x, z)))) > 1.5) ok = false; } near(x, z, t => { if (hypot(t.x - x, t.z - z) < (big > 1 ? 7.5 : big ? 5 : 3)) ok = false; }); for (const o of [...G.chests, ...G.camps, ...(G.idol ? [G.idol] : [])]) if (hypot(o.x - x, o.z - z) < (big || o === G.idol ? 18 : 12)) ok = false; if (ok) return { x, z, y: H(x, z) }; } const x = rnd(-110, 110), z = rnd(-110, 110); return { x, z, y: H(x, z) }; };
+  if (CO.seed) rng = seeded(CO.seed); setWorld(TIERS[G.tier].w, TIERS[G.tier].s); p.y = H(0, 0); G.chests.push({ x: 5, z: -9, y: H(5, -9), ry: -.5 }); G.hearth = { ...FIRE, y: H(FIRE.x, FIRE.z) }; G.idol = { ...spot(105, 165, 2), c: 0, st: 0, t: 0 }; G.idol.ry = atan2(-G.idol.x, -G.idol.z);
+  { const n = 3 + floor(rnd(0, 3)), a0 = rnd(0, PI * 2); for (let i = 0; i < 12; i++) { const e = spawn(WORLDS[WD].arena[0][0], { net: 1 }), a = a0 + i % n / n * PI * 2 + rnd(-.45, .45), d = rnd(17, 29); e.x = cos(a) * d; e.z = sin(a) * d; e.y = H(e.x, e.z); } } // katru reizi citi virzieni, visapkārt
+  for (let i = 0; i < 42; i++) G.chests.push({ ...spot(i < 6 ? 18 : 40, i < 6 ? 60 : R - 14), ry: rnd(0, 6) });
+  for (let i = 0; i < 27; i++) G.camps.push({ ...spot(i < 9 ? i ? 32 : 20 : i < 18 ? 85 : 145, i < 9 ? i ? 98 : 34 : i < 18 ? 155 : R - 16, 1), ry: rnd(0, 6.28), c: 0, k: ['well', 'greed', 'well', 'fight', 'well', 'well', 'fight', i > 9 ? 'well' : 'greed', 'well'][i % 9] });
+  if (CO.seed) { rng = Math.random; CO.seed = 0; } solids(); if (!demo) hide();
+  for (let i = 0; i < 110; i++) addPot(1); if (demo) return; if (!save.n.runs) [['loot', -3.4, -5.5, .5], ['loot', 1.2, -6, .6], ['dia', -.8, -10, .3]].forEach(([k, x, z, s], i) => Object.assign(G.pots[i], { k, x, z, s, y: H(x, z), new: 1 })); count('runs');
   slots();
 }
 /* puķu podi: puķe aug, un lielāka puķe dod vairāk */
@@ -356,8 +357,8 @@ const powDrop = (x, z) => { const l = Object.keys(POWS), n = G.drops.filter(d =>
 function hide() {
   let s = 31 + WD * 7 + ST * 53; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, dry = (x, z, q) => { let ok = H(x, z) > GFX.WL + .4 && path(x, z) > q; near(x, z, t => { if (hypot(t.x - x, t.z - z) < t.r + 1) ok = false; }); return ok; };
   const far = (rn, a, b, q) => { for (let i = 0; i < 400; i++) { const an = rn() * PI * 2, d = a + rn() * (b - a), x = cos(an) * d, z = sin(an) * d; if (dry(x, z, q) && ![...G.camps, G.idol, ...G.eggs].some(o => hypot(o.x - x, o.z - z) < 12)) return { x, z, y: H(x, z), ry: atan2(-x, -z) }; } return { x: 20, z: 90, y: H(20, 90), ry: 0 }; };
-  for (let i = 0; i < 3; i++) { const o = far(r, [46, 80, 112][i], [74, 108, 146][i], 8.5); if (!(save.eggs['o' + WD] || []).includes(i)) G.eggs.push({ ...o, k: 'owl', i }); }
-  G.eggs.push({ ...far(random, 40, 120, 7), k: 'scroll' }, { ...far(random, 60, 138, 7), k: ['horse', 'apple', 'sisy'][WD] });
+  for (let i = 0; i < 3; i++) { const o = far(r, [60, 115, 165][i], [100, 155, 220][i], 8.5); if (!(save.eggs['o' + WD] || []).includes(i)) G.eggs.push({ ...o, k: 'owl', i }); }
+  G.eggs.push({ ...far(random, 50, 180, 7), k: 'scroll' }, { ...far(random, 80, 210, 7), k: ['horse', 'apple', 'sisy'][WD] });
 }
 function secrets(dt) {
   for (const o of G.eggs) {
@@ -379,11 +380,12 @@ const cost = () => G.opened ? floor(12 * 1.38 ** (G.opened - 1)) : 0; // pirmā 
 
 /* ---------- cīņa ---------- */
 let UID = 0;
+const SLOW = .8, XPK = .33; // gājiens ilgst ap 10 minūtēm: monstri kļūst stiprāki lēnāk, un XP ir mazāk
 const arenaWon = () => { count('arena'); say('Battle won!'); sfx('quest'); give(true); };
 function spawn(k, o = {}) {
   let x, z, i = 0; const p = CO.pick(), mv = hypot(p.vx, p.vz) > 3;
-  do { const a = mv && random() < .6 ? atan2(p.vz, p.vx) + rnd(-1.1, 1.1) : rnd(0, PI * 2), d = rnd(24, 34); x = p.x + cos(a) * d; z = p.z + sin(a) * d; } while (hypot(x, z) > R - 6 && ++i < 20);
-  const f = FOES[k], m = G.t / 60, el = !o.boss && !o.mini && !o.fu && (o.el || G.t > 80 && random() < .025 + S.giant), Q = TIERS[G.tier], hs = (1 + m * .6 + m * m * .24) * (1 + G.endless * .5) * Q.hp * (1 + S.curse * .25) * CO.hard();
+  do { const a = mv && random() < .3 ? atan2(p.vz, p.vx) + rnd(-1.3, 1.3) : rnd(0, PI * 2), d = rnd(24, 34); x = p.x + cos(a) * d; z = p.z + sin(a) * d; } while (hypot(x, z) > R - 6 && ++i < 20);
+  const f = FOES[k], m = G.t / 60 * SLOW, el = !o.boss && !o.mini && !o.fu && (o.el || G.t > 80 && random() < .025 + S.giant), Q = TIERS[G.tier], hs = (1 + m * .6 + m * m * .24) * (1 + G.endless * .5) * Q.hp * (1 + S.curse * .25) * CO.hard();
   const e = { id: UID = (UID + 1) % 4096, k, x, z, y: H(x, z), s: (o.s || 1) * rnd(.92, 1.1) * (el ? 1.8 : 1), hp: o.hp ? o.hp * Q.hp * CO.hard() : f.hp * hs * (el ? 7 : 1) * (o.fu || 1), v: (o.v || f.v) * rnd(.9, 1.1) * (1 + min(m, 12) * .02), dmg: (o.dmg || f.dmg) * 1.1 * Q.dmg * (1 + m * .15) * (o.fu ? o.fu > 10 ? 4 : 2 : 1), fu: o.fu, r: f.r * (o.s || 1) * (el ? 1.7 : 1), xp: f.xp * (el ? 12 : o.fu ? o.fu > 10 ? 25 : 5 : 1), el, boss: o.boss, mini: o.mini, n: o.n, mn: o.m, kx: 0, kz: 0, fl: 0, sl: 0, a: rnd(0, 6), cd: rnd(1.5, 4), st: 0, up: 0 };
   e.max = e.hp; if (!CO.guest || o.net) G.foes.push(e); return e;
 }
@@ -629,7 +631,7 @@ function bossAI(e, dt, tg, dx, dz, d) {
   e.a += dt * (v ? max(2.4, v * 1.15) / e.s * 3.4 : .8); e.mv = (e.mv === undefined ? 0 : e.mv) + ((v ? 1 : 0) - (e.mv || 0)) * min(1, dt * 7); const df = atan2(sin(want - (e.face || 0)), cos(want - (e.face || 0))); e.face = (e.face || 0) + df * min(1, dt * (q ? 9 : 5));
   e.x += (dx * v + e.kx) * dt; e.z += (dz * v + e.kz) * dt; const f = exp(-7 * dt); e.kx *= f; e.kz *= f; const m = hypot(e.x, e.z); if (m > R - 6) { e.x *= (R - 6) / m; e.z *= (R - 6) / m; }
   for (const o of G.foes) if (o !== e && o.boss && !o.dead) { const x = e.x - o.x, z = e.z - o.z, g = hypot(x, z) || .1, w = (e.r + o.r) * 1.05; if (g < w && !(e.ly > 2)) { e.x += x / g * (w - g) * .1; e.z += z / g * (w - g) * .1; } }
-  const h0 = max(H(e.x, e.z), GFX.WL - .5); e.y += (h0 - e.y) * min(1, dt * 12); if (hypot(p.x - e.x, p.z - e.z) < e.r * .85 + .5 && p.y < e.y + 2.2 * e.s && !((e.ly || 0) > 2.6) && !e.dead) ouch(e.dmg, e);
+  const h0 = max(H(e.x, e.z), GFX.WL - .5); if (!((e.ly || 0) > 2)) bump(e, .8); e.y += (h0 - e.y) * min(1, dt * 12); if (hypot(p.x - e.x, p.z - e.z) < e.r * .85 + .5 && p.y < e.y + 2.2 * e.s && !((e.ly || 0) > 2.6) && !e.dead) ouch(e.dmg, e);
 }
 function foes(dt) {
   if (CO.guest) return CO.foes(dt);
@@ -650,21 +652,33 @@ function foes(dt) {
     e.x += (mx * v + e.kx) * dt; e.z += (mz * v + e.kz) * dt; const f = exp(-7 * dt); e.kx *= f; e.kz *= f;
     if (!e.boss) {
       const cx = floor(e.x / 2.5), cz = floor(e.z / 2.5);
-      for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const l = grid.get((cx + a) * 4096 + cz + b); if (l) for (const q of l) if (q !== e) { const x = e.x - q.x, z = e.z - q.z, g = hypot(x, z) || .01, w = (e.r + q.r) * .85; if (g < w) { const m = (w - g) / g * .3 * (q.boss ? 2 : 1); e.x += x * m; e.z += z * m; } } }
-      if (!FOES[e.k].fly) near(e.x, e.z, t => { const x = e.x - t.x, z = e.z - t.z, g = hypot(x, z) || .01, w = t.r + e.r * .6; if (g < w) { e.x = t.x + x / g * w; e.z = t.z + z / g * w; } });
+      for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const l = grid.get((cx + a) * 4096 + cz + b); if (l) for (const q of l) if (q !== e) { const x = e.x - q.x, z = e.z - q.z, g = hypot(x, z) || .01, w = (e.r + q.r) * .98; if (g < w) { const m = (w - g) / g * .9 * (q.boss ? 1 : q.r * q.r / (q.r * q.r + e.r * e.r)); e.x += x * m; e.z += z * m; } } }
+      if (!FOES[e.k].fly) near(e.x, e.z, t => { if (t.o && t.o.open) return; const x = e.x - t.x, z = e.z - t.z, g = hypot(x, z) || .01, w = t.r + e.r * .8; if (g < w) { e.x = t.x + x / g * w; e.z = t.z + z / g * w; } });
     }
-    e.y += (H(e.x, e.z) - e.y) * min(1, dt * 14);
-    if (d < e.r + .55 && p.y < e.y + (FOES[e.k].fly ? 5 : 1.35) * e.s && !e.dead) ouch(e.dmg, e);
+    bump(e); e.y += (H(e.x, e.z) - e.y) * min(1, dt * 14);
+    if (d < e.r + .68 && p.y < e.y + (FOES[e.k].fly ? 5 : 1.35) * e.s && !e.dead) ouch(e.dmg, e);
   }
   G.foes = G.foes.filter(e => !e.dead);
 }
+/* monstrs un varonis neiet viens otram cauri: mazos varonis atgrūž, lielie atgrūž varoni */
+function bump(e, k = 1) {
+  if (e.dead || FOES[e.k].fly || G.down || p.roll > 0) return; const x = e.x - p.x, z = e.z - p.z, g = hypot(x, z) || .01, w = (e.r + .44) * k; if (g >= w || p.y > e.y + 1.2 * e.s) return;
+  const h = e.boss ? 1 : e.mini || e.el ? .75 : FOES[e.k].heavy ? .5 : .16, m = w - g; e.x += x / g * m * (1 - h); e.z += z / g * m * (1 - h); p.x -= x / g * m * h; p.z -= z / g * m * h;
+}
+/* cietās lietas kartē: lādes, akas, altāri, ugunskurs un statujas kājas */
+function solids() {
+  for (const [k, l] of cells) { const q = l.filter(t => !t.o); q.length ? cells.set(k, q) : cells.delete(k); }
+  const put = (o, x, z, r, s, tall) => { const t = { x, z, r, s, tall, mesh: 1, o }, c = key(x, z); cells.has(c) ? cells.get(c).push(t) : cells.set(c, [t]); };
+  for (const o of G.chests) if (!o.big) put(o, o.x, o.z, .85, .9); put(G.hearth, G.hearth.x, G.hearth.z, 1.5, 1); for (const o of G.camps) put(o, o.x, o.z, o.k === 'well' ? 2.2 : 1.5, 1.4, true);
+  const o = G.idol, a = cos(o.ry) * 1.65, b = -sin(o.ry) * 1.65; put(o, o.x + a, o.z + b, .62, 3, true); put(o, o.x - a, o.z - b, .62, 3, true);
+}
 function director(dt) {
   const t = G.t; G.wave -= dt;
-  for (const w of [75, 210, 390]) if (t >= w && t - dt < w) { G.wave = 18; say('Monster storm!'); sfx_('storm'); }
-  const qn = TIERS[G.tier].q * (1 + S.curse), want = min(175, 24 + t * .34 + G.endless * 30) * qn * (G.wave > 0 ? 1.6 : 1) * (G.boss ? .7 : 1) * (G.swarm ? .45 : 1); G.spawn -= dt;
+  for (const w of [80, 200, 320, 440, 530]) if (t >= w && t - dt < w) { G.wave = 18; say('Monster storm!'); sfx_('storm'); }
+  const qn = TIERS[G.tier].q * (1 + S.curse), want = min(175, 22 + t * .24 + G.endless * 30) * qn * (G.wave > 0 ? 1.6 : 1) * (G.boss ? .7 : 1) * (G.swarm ? .45 : 1); G.spawn -= dt;
   if (G.spawn < 0 && G.foes.length < min(180 + min(30, S.curse * 40), want)) {
-    G.spawn = max(.05, .46 - t * .0012) * (G.wave > 0 ? .4 : 1) / qn; const l = Object.entries(FOES).map(([n, f]) => [n, WORLDS[WD].cast ? (([a, w]) => ({ from: a, w }))(WORLDS[WD].cast[n] || [1e9, 0]) : f]).filter(([, f]) => t >= f.from); let q = random() * l.reduce((a, [, f]) => a + f.w, 0), k = WORLDS[WD].arena[0][0];
-    for (const [n, f] of l) if ((q -= f.w) < 0) { k = n; break; } for (let i = 0; i < 1 + floor(t / 120); i++) spawn(k);
+    G.spawn = max(.05, .46 - t * .0008) * (G.wave > 0 ? .4 : 1) / qn; const l = Object.entries(FOES).map(([n, f]) => [n, WORLDS[WD].cast ? (([a, w]) => ({ from: a, w }))(WORLDS[WD].cast[n] || [1e9, 0]) : f]).filter(([, f]) => t * .75 >= f.from); let q = random() * l.reduce((a, [, f]) => a + f.w, 0), k = WORLDS[WD].arena[0][0];
+    for (const [n, f] of l) if ((q -= f.w) < 0) { k = n; break; } for (let i = 0; i < 1 + floor(t / 180); i++) spawn(k);
   }
   fury(dt); haunt(dt); const Q = TIERS[G.tier], i = 0, b = 0, every = G.endless && t > G.nextB;
   if (!G.endless && G.idol.st < 2 && t >= (Q.b[G.mn = G.mn || 0] || 1e9)) { const [nm, k, s] = WORLDS[Q.w].mini[(G.mn++ + Q.s) % 5], e = spawn(k, { s, mini: 1, n: nm, hp: (260 + t * 5.5 + t * t * .024) * (1 + S.curse * .25), v: 4.3, dmg: 15 }); e.cd = 3; say(`Mini boss: ${nm}`); sfx_('mini', 0); shake = .4; teach('mini'); }
@@ -686,7 +700,7 @@ function move(dt) {
   } else { p.slide = false; p.vx += wx * 20 * dt; p.vz += wz * 20 * dt; const n = hypot(p.vx, p.vz), c = max(sp, run); if (n > c) { p.vx *= c / n; p.vz *= c / n; } }
   const n = hypot(p.vx, p.vz); if (n > 27) { p.vx *= 27 / n; p.vz *= 27 / n; }
   p.x += p.vx * dt; p.z += p.vz * dt; const d = hypot(p.x, p.z); if (d > R) { p.x *= R / d; p.z *= R / d; }
-  near(p.x, p.z, t => { if (t.mesh && p.y > H(t.x, t.z) + (t.tall ? 5 : 1.3) * t.s) return; const x = p.x - t.x, z = p.z - t.z, g = hypot(x, z) || .01, w = t.r + .45; if (g < w) { p.x = t.x + x / g * w; p.z = t.z + z / g * w; const k = (p.vx * x + p.vz * z) / g; if (k < 0) { p.vx -= k * x / g; p.vz -= k * z / g; } } });
+  near(p.x, p.z, t => { if (t.o && t.o.open) return; if (t.mesh && p.y > H(t.x, t.z) + (t.tall ? 5 : 1.3) * t.s) return; const x = p.x - t.x, z = p.z - t.z, g = hypot(x, z) || .01, w = t.r + .45; if (g < w) { p.x = t.x + x / g * w; p.z = t.z + z / g * w; const k = (p.vx * x + p.vz * z) / g; if (k < 0) { p.vx -= k * x / g; p.vz -= k * z / g; } } });
   const h = H(p.x, p.z); p.coy = p.ground ? .1 : p.coy - dt; p.vy -= (p.vy < 0 ? 32 : 26) * dt; p.y += p.vy * dt;
   if (p.y <= h || p.ground && p.vy < 0 && p.y - h < .55) { if (!p.ground && p.vy < -9) { sfx('land'); p.sq = .32; burst(p.x, h + .1, p.z, 4, [.8, .6, .35]); } p.y = h; p.vy = 0; p.ground = true; p.jumps = 0; } else p.ground = false;
   if (wade && n > 2 && random() < dt * 14) burst(p.x, GFX.WL, p.z, 1, [.95, .8, .65]);
@@ -701,7 +715,7 @@ function move(dt) {
 /* ---------- pasaules lietas ---------- */
 let nearChest = null;
 function world(dt) {
-  for (const o of G.pots) { o.t += dt; o.s = min(1, o.s + o.v * dt); if (hypot(o.x - p.x, o.z - p.z) < 1.6 && p.y - o.y < 2) smash(o); } G.pots = G.pots.filter(o => !o.dead); while (G.pots.length < 72) addPot();
+  for (const o of G.pots) { o.t += dt; o.s = min(1, o.s + o.v * dt); if (hypot(o.x - p.x, o.z - p.z) < 1.6 && p.y - o.y < 2) smash(o); } G.pots = G.pots.filter(o => !o.dead); while (G.pots.length < 110) addPot();
   for (const k in G.buf) G.buf[k] -= dt; const mv = hypot(p.vx, p.vz) * dt; count('dist', mv); if (p.slide && mv > 4 * dt) count('slide', dt); if ((G.med -= dt) < 0) { G.med = .5; medals(); }
   const pr = 3 * S.pick;
   for (const d of G.drops) {
@@ -719,7 +733,7 @@ function world(dt) {
 const IR = 7, AS = .8;
 function idol(dt) {
   const o = G.idol, d = hypot(o.x - p.x, o.z - p.z); o.t += dt;
-  if (o.st === 0) { o.in = d < IR; if (o.in) { o.c += dt / 2.5; SND.charge = o.c; sfx('charge', .22); if (o.c >= 1) { o.st = .5; o.c = 0; o.in = false; G.ask = 'gift'; CO.gift(); } } else o.c = max(0, o.c - dt * .3); }
+  if (o.st === 0 && G.t < WAKE) { if (d < IR && !(o.nap > G.t)) { o.nap = G.t + 6; say(`The statue wakes in ${mmss(WAKE - G.t)}`); } o.in = false; o.c = 0; } else if (o.st === 0) { if (!o.up) { o.up = 1; if (!CO.guest) CO.echo = CO.host; say('The statue is awake!'); CO.echo = 0; sfx('quest'); } o.in = d < IR; if (o.in) { o.c += dt / 2.5; SND.charge = o.c; sfx('charge', .22); if (o.c >= 1) { o.st = .5; o.c = 0; o.in = false; G.ask = 'gift'; CO.gift(); } } else o.c = max(0, o.c - dt * .3); }
   if (o.st === 2) { o.in = d < 2.6; if (o.in) { o.c += dt / .8; SND.charge = o.c; sfx('charge', .22); if (o.c >= 1) CO.run ? CO.won() : clear(); } else o.c = max(0, o.c - dt); }
 }
 function summon() {
@@ -732,7 +746,7 @@ function clear() {
   const o = G.idol; o.st = 3; G.inv = 9; G.won = true; save.wins++; count('wins'); { const Q = TIERS[G.tier]; if (save.pr[Q.w] < Q.s + 1) { save.pr[Q.w] = Q.s + 1; G.first = 1; save.gems += 10 + G.tier * 3; count('gems', 0); } top1('w' + Q.w, save.pr[Q.w]); if (Q.s < 2) save.tier = G.tier + 1; else if (Q.w && save.open.length < 3) { save.open = [0, 1, 2]; G.both = 1; save.tier = (3 - Q.w) * 3; } } save.wh[HEROES[save.hero].id] = 1; top1('wh', Object.keys(save.wh).length); burst(p.x, p.y + 1, p.z, 40, [.6, .9, 1.4]); G.fx.push({ k: 'boom', x: o.x, y: o.y, z: o.z, r: 14, t: 0, d: .7, c: [.5, .9, 1] }); sfx('shrine', 0); G.winT = .5;
 }
 /* bosa cīņā: ātri lidoņi, vispirms 10 reizes stiprāki, pēc pusminūtes 100 reizes. Kad boss kritis, tie pazūd */
-const FURY = [5, 35];
+const FURY = [5, 35], WAKE = 480; // statuja pamostas, kad varonis paspējis kļūt stiprs
 function fury(dt) {
   if (!G.foes.some(e => e.boss && !e.dead)) { if (G.fu) { G.fu = 0; for (const e of G.foes) if (e.fu && !e.dead) { e.dead = true; burst(e.x, e.y + 1, e.z, 6, [1, .7, .3]); } } return; }
   const w = G.fu, u = G.fu += dt; if (w < FURY[0] && u >= FURY[0]) { say('Fast flyers! 10x stronger!'); sfx_('storm', 0); } if (w < FURY[1] && u >= FURY[1]) { say('Watch out! 100x stronger!'); sfx_('mini', 0); shake = max(shake, .5); }
@@ -770,7 +784,7 @@ function study(v) {
 }
 function take(d) {
   if (d.k === 'pow') { boost(d.v); return; }
-  if (d.k === 'gem') { sfx('gem', .04); study(d.v * S.xp); G.xp += d.v * S.xp; while (G.xp >= G.need) { G.xp -= G.need; G.lvl++; G.pend++; HEROES[save.hero].lv(S); G.need = floor(4 + G.lvl * 3 + G.lvl ** 1.76); } }
+  if (d.k === 'gem') { sfx('gem', .04); study(d.v * S.xp * XPK); G.xp += d.v * S.xp * .4; while (G.xp >= G.need) { G.xp -= G.need; G.lvl++; G.pend++; HEROES[save.hero].lv(S); G.need = floor(4 + G.lvl * 2 + .23 * G.lvl ** 2.5); } }
   if (d.k === 'dia') { G.gems++; save.gems++; count('gems'); store(); sfx('dia'); burst(d.x, d.y, d.z, 6, [.7, .95, 1.5]); }
   if (d.k === 'coin') { const v = Math.ceil(d.v * S.gold * TIERS[G.tier].g - (random() < .5 ? .5 : 0)); G.gold += v; G.sum += v; sfx('coin', .07); } if (d.k === 'heart') { heal(d.v); sfx('heal'); }
 }

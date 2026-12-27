@@ -258,7 +258,7 @@ const FOES = {
   drake: { a: 'k_beast', c: [.45, .28, .7], hp: 60, v: 3.6, dmg: 13, r: .95, xp: 5, from: 350, w: 1.8, bow: 1, heavy: 1 },
   calendar: { a: 'k_paper', c: [1, .95, .85], hp: 90, v: 4, dmg: 18, r: .95, xp: 6, from: 395, w: .6, heavy: 1 }
 };
-const BOSSES = [{ hp: 3500, v: 4.2, dmg: 24 }, { hp: 14500, v: 4.6, dmg: 30 }, { hp: 40000, v: 5, dmg: 38 }]; // vārdi un modeļi: WORLDS
+const BOSSES = [{ hp: 15000, v: 4.2, dmg: 24 }, { hp: 34000, v: 4.6, dmg: 30 }, { hp: 70000, v: 5, dmg: 38 }]; // vārdi un modeļi: WORLDS
 
 // īpašie spēki: nosaukums, atjaunošanās sekundēs
 const POWERS = {
@@ -397,7 +397,7 @@ const SHRINES = {
 };
 // grūtības pakāpes: monstru dzīvība, sitiens, skaits; g: zelta un m: punktu reizinātājs
 // trīs pasaules, katrā trīs posmi: 1. īss, 2. garāks, 3. pilns. w: pasaule, b: kurā sekundē nāk katrs boss (pēdējais noslēdz posmu)
-const TIMES = [240, 360, 480], MIDS = [[45, 100, 160], [45, 100, 170, 250], [45, 100, 170, 250, 340]]; // TIMES: kad sāk lidot gari, ja posms nav pabeigts; MIDS: mini bosi pa ceļam
+const TIMES = [600, 600, 600], MIDS = [[110, 250, 390], [100, 200, 300, 410], [90, 180, 270, 360, 440]]; // TIMES: kad sāk lidot gari, ja posms nav pabeigts; MIDS: mini bosi pa ceļam
 const TIERS = [[1, 1, 1, 1, 1], [1.08, 1.04, 1.03, 1.2, 1.3], [1.18, 1.08, 1.06, 1.4, 1.7], [1.35, 1.15, 1.08, 1.7, 2.1], [1.6, 1.26, 1.12, 1.9, 2.5], [1.85, 1.38, 1.16, 2.2, 3], [1.35, 1.15, 1.08, 1.7, 2.1], [1.6, 1.26, 1.12, 1.9, 2.5], [1.85, 1.38, 1.16, 2.2, 3]]
   .map(([hp, dmg, q, g, m], i) => ({ w: floor3(i), s: i % 3, n: `${['Earth', 'Heaven', 'Hell'][floor3(i)]} ${i % 3 + 1}`, hp, dmg, q, g, m, b: MIDS[i % 3], end: TIMES[i % 3] }));
 function floor3(i) { return Math.floor(i / 3); }

@@ -1,6 +1,6 @@
 // Grafika: PBR materiāli, GPU zāle, plakanie atspīdumi, bloom, tilpuma gaisma, krāsu korekcija.
 const GFX = (() => {
-  const WL = -2.45, N = 221, SPAN = 380;            // ūdens līmenis, reljefa režģis
+  const WL = -2.45, N = 271, SPAN = 540;            // ūdens līmenis, reljefa režģis
   const lin = c => new THREE.Color(c).convertSRGBToLinear();
   const SUN = new V3(-45, 34, -62).normalize(), FOG = lin('#e58a5e'), SUNC = lin('#ffcfa3'), HAZE = lin('#ff9c6b'), SKB = lin('#ffb469'), SKC = lin('#5a2f6e');
   // diennakts: saulriets, krēsla, mēnessnakts. Krāsu objekti ir kopīgi visiem ēnotājiem
@@ -121,7 +121,7 @@ const GFX = (() => {
       const A = [x - dx, 0, z - dz], B = [x + dx, 0, z + dz], C1 = [x - dx * .75 + lx * .4, h * .55, z - dz * .75 + lz * .4], D1 = [x + dx * .75 + lx * .4, h * .55, z + dz * .75 + lz * .4], E = [x + lx * 1.6, h, z + lz * 1.6]; v.push(...A, ...B, ...C1, ...B, ...D1, ...C1, ...C1, ...D1, ...E); }
     const base = new THREE.BufferGeometry(); base.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
     const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: U, vertexShader: `attribute vec4 off;uniform float uT,uGT;uniform vec3 uP,uF,uSunD,uSunC,uL;uniform sampler2D uD;varying vec3 vC;varying float vZ;${MAPF}${SHF}
-      void main(){vec2 c=mod(off.xy-uF.xz+32.,64.)-32.,w=c+uF.xz;vec4 g=mapAt(w);float n=texture2D(uD,w*.021).r,k=smoothstep(32.,24.,length(c))*smoothstep(${(WL + .1).toFixed(2)},${(WL + .5).toFixed(2)},g.a)*smoothstep(.36,.56,n+off.z*.14)*(.4+off.w*.55)*step(length(w),158.)*smoothstep(uGT,uGT*1.15,g.g/max(g.r,.001));
+      void main(){vec2 c=mod(off.xy-uF.xz+32.,64.)-32.,w=c+uF.xz;vec4 g=mapAt(w);float n=texture2D(uD,w*.021).r,k=smoothstep(32.,24.,length(c))*smoothstep(${(WL + .1).toFixed(2)},${(WL + .5).toFixed(2)},g.a)*smoothstep(.36,.56,n+off.z*.14)*(.4+off.w*.55)*step(length(w),238.)*smoothstep(uGT,uGT*1.15,g.g/max(g.r,.001));
       float a=off.z*6.283,s=sin(a),o=cos(a);vec3 p=position;p.xz=mat2(o,s,-s,o)*p.xz;p*=k;float t=position.y;
       float wi=sin(uT*1.7+w.x*.35+w.y*.22)*.5+sin(uT*3.9+w.x*1.1)*.18;p.x+=wi*t*t*.28*k;p.z+=wi*t*t*.12*k;
       vec2 e=w-uP.xz;float r=length(e);p.xz+=e/(r+.01)*smoothstep(1.5,.2,r)*t*.6;p.y*=1.-smoothstep(1.3,.2,r)*.6;

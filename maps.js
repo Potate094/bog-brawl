@@ -1,7 +1,8 @@
 // Deviņas kartes: katram posmam savs reljefs, krāsas, augi un lielie objekti.
 const MAPS = (() => {
   const { sin, cos, exp, hypot, floor, abs, min, max, atan2 } = Math, sm = t => (t = t < 0 ? 0 : t > 1 ? 1 : t, t * t * (3 - 2 * t));
-  const bumps = l => (x, z) => { let h = 0; for (const [a, b, t, w] of l) { const u = (x - a) * (x - a) + (z - b) * (z - b); if (u < w * w * 7) h += t * exp(-u / (w * w)); } return h; };
+  const wide = l => [...l, ...l.filter(q => hypot(q[0], q[1]) > 80).map(([a, b, t, w], i) => { const d = hypot(a, b), k = (205 + (i % 3) * 9) / d, g = .42, c = cos(g), s = sin(g); return [(a * c - b * s) * k, (a * s + b * c) * k, t * 1.1, w * 1.15]; })]; // ārējais loks: kalni arī paplašinātajā malā
+  const bumps = (l0, l = wide(l0)) => (x, z) => { let h = 0; for (const [a, b, t, w] of l) { const u = (x - a) * (x - a) + (z - b) * (z - b); if (u < w * w * 7) h += t * exp(-u / (w * w)); } return h; };
   const step = (h, s, e) => { const q = floor(h / s), f = h / s - q; return s * (q + sm((f - 1 + e) / e)); }; // pakāpieni
   const wave = (x, z) => 2.6 * sin(x * .045 + 1) * cos(z * .05) + 1.7 * sin(x * .09 + z * .07) + .4 * sin(x * .2) * cos(z * .23);
 
@@ -78,7 +79,7 @@ const MAPS = (() => {
       deco: [['skulls', 90, [.8, 1.5], 'dry'], ['bones', 60, [.8, 1.5], 'dry']] },
     { n: 'Lava Fields', c: ['#2c222a', '#3e323c', '#5c4a54', '#342832', '#8a7064'], tint: ['#8a2412', .45, '#2a0a0c', .45, '#ffa070'], tone: [.9, .84, .92], fog: .9,
       // vulkāni ar krāteriem un plaši lavas ezeri
-      h: (() => { const V = [[56, 44, 17, 17], [-60, -40, 18, 18], [-40, 74, 14, 15], [70, -70, 16, 17], [128, 0, 20, 21], [-128, 30, 20, 21], [0, -132, 19, 20], [20, 134, 18, 19]]; return (x, z) => { let h = -1.1 + 2.2 * sin(x * .058) * cos(z * .064 + .5) + .9 * sin(x * .12 + z * .1); for (const [a, b, t, w] of V) { const u = (x - a) * (x - a) + (z - b) * (z - b), q = u / (w * w); if (q < 7) h += t * exp(-q) - t * .95 * exp(-q * 7); } return h; }; })(),
+      h: (() => { const V = wide([[56, 44, 17, 17], [-60, -40, 18, 18], [-40, 74, 14, 15], [70, -70, 16, 17], [128, 0, 20, 21], [-128, 30, 20, 21], [0, -132, 19, 20], [20, 134, 18, 19]]); return (x, z) => { let h = -1.1 + 2.2 * sin(x * .058) * cos(z * .064 + .5) + .9 * sin(x * .12 + z * .1); for (const [a, b, t, w] of V) { const u = (x - a) * (x - a) + (z - b) * (z - b), q = u / (w * w); if (q < 7) h += t * exp(-q) - t * .95 * exp(-q * 7); } return h; }; })(),
       big: [['basalt', 26, [.8, 1.4], 5, [[0, 0, 2.7]]]],
       add: [['spike', 150, [.8, 1.9], .75], ['dead', 35, [.9, 1.3], .35], ['rock', 40, [.7, 1.4], 1.2]],
       deco: [['skulls', 90, [.8, 1.5], 'dry']] },
