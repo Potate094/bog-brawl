@@ -48,7 +48,7 @@ let ratio = min(devicePixelRatio || 1, 2); gl.setPixelRatio(ratio);
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, .3, 400);
 GFX.init(gl, scene); cam.layers.enable(1);           // 1. slānis: viss, kas neatspīd ūdenī
 // atsevišķi materiāli: three.js r128 nedrīkst dalīt vienu starp instancēm ar krāsu un bez tās
-const mat = GFX.pbr({ key: 'h', bump: .03, scale: .9, rough: .7, glow: .12, rim: [.5, .8, 1] }), matI = GFX.pbr({ key: 'i', bump: .06, scale: .55, rough: .5 }), matT = GFX.pbr({ key: 't', bump: .1, scale: .35, rough: .8, tree: 1 });
+const mat = GFX.pbr({ key: 'h', bump: .03, scale: .9, rough: .7, glow: .07, rim: [.5, .8, 1], met: 1, skinned: 1 }), matI = GFX.pbr({ key: 'i', bump: .06, scale: .55, rough: .5 }), matT = GFX.pbr({ key: 't', bump: .1, scale: .35, rough: .8, tree: 1 });
 const matGold = GFX.pbr({ key: 'g', metal: 1, rough: .25, bump: .01, glow: .25 }), matGem = GFX.pbr({ key: 'm', rough: .12, bump: 0, glow: 1.5 });
 
 let WD = 0, ST = 0, MP = MAPS.list[0]; // pasaule: 0 Zeme, 1 Debesis, 2 Elle
@@ -98,28 +98,34 @@ class Pool {
 const glow = (o, c = '#fff', add, hdr = 1) => new THREE.MeshBasicMaterial({ color: GFX.lin(c).multiplyScalar(hdr), transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending });
 const pools = {};
 /* kontūra: tas pats modelis, izpūsts pa gludām normālēm un redzams tikai no aizmugures */
-const hullM = (c, w) => new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { c: { value: GFX.lin(c[0]).multiplyScalar(c[1]) }, w: { value: w }, b: { value: .45 } }, vertexShader: `attribute vec3 sn;uniform float w,b;void main(){mat4 m=modelViewMatrix;
+const hullM = (c, w, sk) => new THREE.ShaderMaterial({ side: THREE.BackSide, skinning: !!sk, uniforms: { c: { value: GFX.lin(c[0]).multiplyScalar(c[1]) }, w: { value: w }, b: { value: .45 } }, vertexShader: `attribute vec3 sn;uniform float w,b;
+#include <skinning_pars_vertex>
+void main(){mat4 m=modelViewMatrix;
   #ifdef USE_INSTANCING
   m=m*instanceMatrix;
   #endif
-  vec4 v=m*vec4(position,1.);v.xyz+=normalize(mat3(m)*sn+1e-5)*min(-v.z,20.)*w;v.xyz*=1.+b/max(1.,-v.z);gl_Position=projectionMatrix*v;}`, fragmentShader: 'uniform vec3 c;void main(){gl_FragColor=vec4(c,1.);}' });
+  vec3 q=position,k=sn;
+  #ifdef USE_SKINNING
+  mat4 bx=getBoneMatrix(skinIndex.x)*skinWeight.x+getBoneMatrix(skinIndex.y)*skinWeight.y+getBoneMatrix(skinIndex.z)*skinWeight.z;bx=bindMatrixInverse*bx*bindMatrix;q=(bx*vec4(q,1.)).xyz;k=mat3(bx)*k;
+  #endif
+  vec4 v=m*vec4(q,1.);v.xyz+=normalize(mat3(m)*k+1e-5)*min(-v.z,20.)*w;v.xyz*=1.+b/max(1.,-v.z);gl_Position=projectionMatrix*v;}`, fragmentShader: 'uniform vec3 c;void main(){gl_FragColor=vec4(c,1.);}' });
 function smoothN(g) {
   if (g.attributes.sn) return g; const a = g.attributes.position, b = g.attributes.normal, m = new Map(), o = new Float32Array(a.count * 3), key = i => `${Math.round(a.getX(i) * 200)},${Math.round(a.getY(i) * 200)},${Math.round(a.getZ(i) * 200)}`;
   for (let i = 0; i < a.count; i++) { const k = key(i), v = m.get(k) || [0, 0, 0]; v[0] += b.getX(i); v[1] += b.getY(i); v[2] += b.getZ(i); m.set(k, v); }
   for (let i = 0; i < a.count; i++) { const v = m.get(key(i)), l = hypot(...v) || 1; o[i * 3] = v[0] / l; o[i * 3 + 1] = v[1] / l; o[i * 3 + 2] = v[2] / l; } g.setAttribute('sn', new THREE.BufferAttribute(o, 3)); return g;
 }
-const hFoe = hullM(['#24060c', .6], .0046), hShot = hullM(['#fff3c4', 1.1], .0032), hBad = hullM(['#ff1030', 1.8], .005), hHero = hullM(['#eaffff', 1.25], .0017);
+const hFoe = hullM(['#24060c', .6], .0046), hShot = hullM(['#fff3c4', 1.1], .0032), hBad = hullM(['#ff1030', 1.8], .005), hHero = hullM(['#eaffff', 1.1], .001, 1);
 const FOE_DAY = GFX.lin('#24060c').multiplyScalar(.6), FOE_NIGHT = GFX.lin('#ff3a22').multiplyScalar(1.3), HERO_DAY = GFX.lin('#fff0d8').multiplyScalar(.8), HERO_MENU = GFX.lin('#1e0e1a');
 const outline = (P, m) => { const o = P.o = new THREE.InstancedMesh(smoothN(P.m.geometry), m, P.cap); o.instanceMatrix = P.m.instanceMatrix; o.frustumCulled = false; o.layers.set(1); o.count = 0; scene.add(o); };
-const matE = GFX.pbr({ key: 'e', bump: .03, scale: .9, rough: .72, glow: .02, rim: [1, .62, .4], life: 1 }), matS = GFX.pbr({ key: 's', bump: .02, scale: .55, rough: .4, glow: .55, rim: [1, .9, .6] });
+const matE = GFX.pbr({ key: 'e', bump: .03, scale: .9, rough: .72, glow: .02, rim: [1, .62, .4], life: 1, met: 1 }), matS = GFX.pbr({ key: 's', bump: .02, scale: .55, rough: .4, glow: .55, rim: [1, .9, .6] });
 /* monstri: viena āda katram, 0 tuvumam un 1 tālumam; katram eksemplāram sava kustība (an) */
 class Pack extends Pool {
   constructor(g, n) { super(g, n, matE); this.an = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('an', this.an); this.m.customDepthMaterial = GFX.deep; }
   life(ph, w, at, hit) { if (this.n < this.cap) this.an.setXYZW(this.n, ph, w, at, hit); return this; }
   end() { if (this.n) { this.an.updateRange.count = this.n * 4; this.an.needsUpdate = true; } super.end(); }
 }
-for (const k in SKINS) if (k[0] !== '@') for (const i of [0, 1]) pools[k + i] = new Pack(GFX.skin(k, i), 130);
-const hBoss = hullM(['#24060c', .6], .0012), matB = [0, 1, 2, 3, 4].map(i => GFX.pbr({ key: 'b' + i, bump: .035, scale: .7, rough: .7, glow: .02, rim: [1, .6, .4] })); hBoss.uniforms.c = hFoe.uniforms.c; BOSS.init(scene, matB, hBoss, smoothN);
+for (const k in SKINS) if (!'@#'.includes(k[0])) for (const i of [0, 1]) pools[k + i] = new Pack(GFX.skin(k, i), 130);
+const hBoss = hullM(['#24060c', .6], .0012, 1), matB = [0, 1, 2, 3, 4].map(i => GFX.pbr({ key: 'b' + i, bump: .035, scale: .7, rough: .7, glow: .02, rim: [1, .6, .4], met: 1, skinned: 1 })); hBoss.uniforms.c = hFoe.uniforms.c; BOSS.init(scene, matB, hBoss);
 const SHOT = ['missile', 'fireball', 'frost', 'skull', 'bat', 'potion', 'pike', 'hammer', 'scythe', 'pea', 'needle', 'cone', 'cheese', 'nut', 'bee', 'bones', 'spore', 'arrow', 'fist', 'jav'];
 for (const k in TINY_GEO) pools[k + '_'] = new Pool(TINY_GEO[k], { gem: 260, bit: 240, pot: 150, stem: 150, bloom: 150, spore: 120, needle: 120, pea: 130 }[k] || 60, { gem: matGem, coin: matGold, dia: matGem, net: matS, heart: matS, magnet: matS }[k] || (SHOT.includes(k) ? matS : matI)); for (const k of SHOT) outline(pools[k + '_'], k === 'spore' ? hBad : hShot);
 pools.tail = new Pool(new THREE.CylinderGeometry(0, 1, 1, 6, 1, true).translate(0, .5, 0).rotateX(-PI / 2), 160, glow(.5, '#fff', 1, 1.6));
@@ -197,24 +203,17 @@ function near(x, z, f) { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b+
 /* varonis */
 const FIRE = { x: -3.4, z: -2.6 }; // sākuma ugunskurs: tas pats izvēlnē un spēlē
 const hero = new THREE.Group(); scene.add(hero); let body, footL, footR, man = null;
-const cast = hero => { const l = []; hero.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; l.push(o); } }); for (const o of l) { const h = new THREE.Mesh(smoothN(o.geometry), hHero); h.layers.set(1); o.add(h); } };
-/* varoņa krāsas: rievas un salaidumi tumšāki (cik daudz virsmas ir priekšā normālei), tonis dabiskāks */
-function weather(g) {
-  if (g.aged) return; g.aged = 1; const a = g.attributes.position, n = g.attributes.normal, c = g.attributes.color, l = g.attributes.glow, C = .05, m = new Map(), key = (x, y, z) => (floor(x / C) + 512) * 1048576 + (floor(y / C) + 512) * 1024 + floor(z / C) + 512;
-  for (let i = 0; i < a.count; i++) { const k = key(a.getX(i), a.getY(i), a.getZ(i)); m.set(k, 1); }
-  for (let i = 0; i < a.count; i++) { if (l && l.getX(i) > .1) continue; const x = a.getX(i), y = a.getY(i), z = a.getZ(i), u = n.getX(i), v = n.getY(i), w = n.getZ(i), L = hypot(u, v, w) || 1; let o = 0; for (let q = 1; q < 5; q++) { const d = (.045 + q * .042) / L; if (m.has(key(x + u * d, y + v * d, z + w * d))) o += .3 - q * .045; }
-    const k = max(.38, 1 - o) * (1 - v / L * .06) * (.93 + .1 * sin(x * 23 + y * 17) * sin(z * 21 - y * 13)), R0 = c.getX(i), G0 = c.getY(i), B0 = c.getZ(i), e = R0 * .3 + G0 * .5 + B0 * .2, s = .74; c.setXYZ(i, (e + (R0 - e) * s) * k, (e + (G0 - e) * s) * k * (1 - o * .06), (e + (B0 - e) * s) * k * (1 - o * .1)); }
-}
+/* varonis ar skeletu: kājas karājas pie saknes, lai slīdiens un lēciens tās var kustināt atsevišķi */
+const HIP = 1.13, HSZ = .9, GRIP = { L: { raider: -1.35, knight: -1, valkyrie: -1 }, R: { wizard: -1.3, witch: -1.3, valkyrie: -1.3, frost: -1.3, necro: -1.3, medusa: -1.3, anubis: -1.3, hades: -1.3, storm: -1.3, knight: -.8, pirate: -.8, vampire: -.8, angel: -.8, barbarian: -.9, zeus: -.8 } };
 function person(i, hero) {
-  hero.clear(); const h = HUMAN[HEROES[i].id], M3 = g => (weather(g), new THREE.Mesh(g, mat)), leg = x => { const t = M3(h.thigh), k = M3(h.shin); k.position.y = -.49; t.add(k); t.knee = k; t.position.set(x, HIP, 0); return t; };
-  const body = M3(h.body), aL = M3(h.armL), aR = M3(h.armR); aL.position.set(-.36, .67, 0); aR.position.set(.36, .67, 0); body.add(aL, aR);
-  const footL = leg(-.14), footR = leg(.14); hero.add(body, footL, footR); cast(hero); return { body, footL, footR, man: { aL, aR } };
+  hero.traverse(o => { if (o.skeleton) o.skeleton.dispose(); }); hero.clear(); const id = HEROES[i].id, J = GFX.puppet('#' + id, hero, mat, hHero); J.head.scale.setScalar(['wizard', 'witch'].includes(id) ? 1.16 : 1.24); J.handL.scale.setScalar(1.02); J.handR.scale.setScalar(1.02); J.legL.knee = J.shinL; J.legR.knee = J.shinR;
+  return { body: J.hip, footL: J.legL, footR: J.legR, man: { aL: J.armL, aR: J.armR, J, gl: GRIP.L[id] || -.25, gr: GRIP.R[id] || -.3 } };
 }
-function setHero(i) { ({ body, footL, footR, man } = person(i, hero)); hero.scale.setScalar(mode === 'menu' ? .96 : 1.2); }
+function setHero(i) { ({ body, footL, footR, man } = person(i, hero)); hero.scale.setScalar((mode === 'menu' ? .96 : 1.2) * HSZ); }
 // cilvēka poza: skrējiens, lēciens, slīdiens, vēziens vai miers
 function pose(st, a, k, dt) {
-  const { aL, aR } = man, s = sin(a), T = { by: HIP, bx: .03, bz: 0, ry: 0, lL: 0, lR: 0, kL: .05, kR: .05, xL: .1, xR: .1, zL: -.16, zR: .16 };
-  if (st === 'run') Object.assign(T, { by: HIP + abs(cos(a)) * .09, bx: .16 + k * .1, ry: s * .16, bz: cos(a) * .03, lL: -s * 1.0 - .1, lR: s * 1.0 - .1, kL: .25 + max(0, cos(a)) * 1.35, kR: .25 + max(0, -cos(a)) * 1.35, xL: s * 1.05, xR: -s * .8 });
+  const { aL, aR, J } = man, s = sin(a), T = { cy: 0, hx: 0, eL: man.gl, eR: man.gr,  by: HIP, bx: .03, bz: 0, ry: 0, lL: 0, lR: 0, kL: .05, kR: .05, xL: .1, xR: .1, zL: -.16, zR: .16 };
+  if (st === 'run') Object.assign(T, { by: HIP + abs(cos(a)) * .09, bx: .16 + k * .1, ry: s * .16, bz: cos(a) * .03, lL: -s * 1.0 - .1, lR: s * 1.0 - .1, kL: .25 + max(0, cos(a)) * 1.35, kR: .25 + max(0, -cos(a)) * 1.35, xL: s * (man.gl < -.9 ? .45 : 1.05), xR: -s * (man.gr < -.7 ? .45 : .8), cy: s * -.34, hx: -.12 - k * .08, eL: min(man.gl, -.85), eR: min(man.gr, -.85) });
   if (st === 'air') Object.assign(T, { bx: .12, lL: -1.1, lR: .25, kL: 1.35, kR: .9, xL: -2.2, xR: -1.5, zL: -.6, zR: .5 });
   if (st === 'slide') Object.assign(T, { by: .46, bx: -.55, lL: -1.5, lR: -1.2, kL: .1, kR: .75, xL: .9, xR: -.9, zL: -.8, zR: .7 });
   if (st === 'idle') Object.assign(T, { by: HIP + sin(a) * .012, xL: .05 + s * .05, xR: -.15 - s * .05 });
@@ -223,6 +222,9 @@ function pose(st, a, k, dt) {
   g(body.position, 'y', T.by); footL.position.y = footR.position.y = body.position.y; g(body.rotation, 'x', T.bx); g(body.rotation, 'z', T.bz);
   footL.position.z = footR.position.z = 0; g(footL.rotation, 'x', T.lL); g(footR.rotation, 'x', T.lR); g(footL.knee.rotation, 'x', T.kL); g(footR.knee.rotation, 'x', T.kR);
   g(aL.rotation, 'x', T.xL); g(aR.rotation, 'x', sw ? -1.35 : T.xR); g(aL.rotation, 'z', T.zL); g(aR.rotation, 'z', sw ? .9 : T.zR); body.rotation.y = T.ry - sw * PI * 2;
+  const fl = sin(clock * (st === 'air' ? 13 : st === 'run' ? 6 : 2.2)) * (st === 'air' ? .5 : .13), op = st === 'air' ? .15 : .72, r3 = (o, x, y, z) => { if (!o) return; g(o.rotation, 'x', x); g(o.rotation, 'y', y); g(o.rotation, 'z', z); }; if (sw) T.eR = -.15;
+  r3(J.chest, sin(clock * 1.9) * .018, T.cy, 0); r3(J.head, T.hx, -T.cy * .8 - T.ry * .7, 0); g(J.foreL.rotation, 'x', p.jab > 0 && p.side ? -.1 : T.eL); g(J.foreR.rotation, 'x', p.jab > 0 && !p.side ? -.1 : T.eR);
+  for (const [q, m] of [['L', -1], ['R', 1]]) { r3(J['wing' + q], 0, m * op, m * (.2 + fl)); r3(J['tip' + q], 0, m * op * 1.35, m * (fl * .8 - .2)); } r3(J.tail1, .12, s * (st === 'run' ? .3 : .12), 0); r3(J.tail2, -.1, sin(a - .9) * (st === 'run' ? .4 : .2), 0);
   if (p.jab > 0) { p.jab -= dt; const k = sin(clamp(p.jab / .22, 0, 1) * PI), q = p.side ? aL : aR; q.rotation.x = -1.65 * k - .2; q.position.z = k * .3; body.rotation.y += (p.side ? -1 : 1) * k * .45; } else aL.position.z = aR.position.z = 0;
   if (p.pound > 0) { p.pound -= dt; aL.rotation.x = aR.rotation.x = p.pound > .2 ? -2.8 : -.7; body.rotation.x = p.pound > .2 ? -.15 : .6; }
   if (HEROES[save.hero].id === 'dragon' && mode === 'play' && (G.breath > 0 || G.arms.some(w => w.k === 'breath' && w.on > 0))) body.rotation.x = .2;
@@ -323,7 +325,7 @@ const CO = {
   over(win) { if (!win) CO.ev(['z']); CO.flush(); },
   draw(dt) {
     for (const m of CO.mates.values()) {
-      if (!CO.run || !m.live) { if (m.g) m.g.visible = false; continue; } if (!m.g) { m.g = new THREE.Group(); m.g.scale.setScalar(1.2); m.b = person(m.h, m.g); scene.add(m.g); } m.g.visible = true; m.g.position.set(m.x, m.y + (m.down ? .35 : 0), m.z); m.g.rotation.set(m.down ? -1.45 : 0, m.d, 0, 'YXZ');
+      if (!CO.run || !m.live) { if (m.g) m.g.visible = false; continue; } if (!m.g) { m.g = new THREE.Group(); m.g.scale.setScalar(1.2 * HSZ); m.b = person(m.h, m.g); scene.add(m.g); } m.g.visible = true; m.g.position.set(m.x, m.y + (m.down ? .35 : 0), m.z); m.g.rotation.set(m.down ? -1.45 : 0, m.d, 0, 'YXZ');
       const o = [body, footL, footR, man, p.swing, p.jab, p.pound], sp = hypot(m.vx, m.vz); ({ body, footL, footR, man } = m.b); p.swing = p.jab = p.pound = 0; m.ph = (m.ph || 0) + dt * 11.5 * clamp(sp / 7.6, .6, 1.35); pose(m.down ? 'idle' : m.st || 'idle', m.st === 'run' ? m.ph : clock * 2.4, clamp(sp / 20, 0, 1), dt); [body, footL, footR, man, p.swing, p.jab, p.pound] = o;
       pools.shadow.put(m.x, H(m.x, m.z) + .07, m.z, 0, .75); const c = parseInt(PCOL[m.slot].slice(1), 16); pools.ring.put(m.x, H(m.x, m.z) + .14, m.z, 0, .95, 1, .95, 0, 0, (c >> 16) / 255, (c >> 8 & 255) / 255, (c & 255) / 255);
     }
@@ -1202,8 +1204,8 @@ async function retro() {
 /* varoņu portreti: reizi uzzīmē no tiem pašiem 3D modeļiem */
 const FACE = (() => {
   try {
-    const g = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }), sc = new THREE.Scene(), c = new THREE.PerspectiveCamera(24, 1, .1, 20), m = new THREE.MeshLambertMaterial({ vertexColors: true }), l = new THREE.DirectionalLight('#fff0dc', .95); g.setSize(168, 168, false); g.outputEncoding = THREE.sRGBEncoding; l.position.set(-2, 3, 4); sc.add(l, new THREE.HemisphereLight('#fff', '#a07090', .75));
-    const out = HEROES.map(h => { const b = new THREE.Mesh(HUMAN[h.id].body, m), y = { wizard: 1.06, witch: 1.08, dragon: .98, storm: .98, ogre: 1, pirate: 1.05, barbarian: 1.04, valkyrie: 1.04, angel: 1.06, hades: 1.08, anubis: 1.08, medusa: 1.08, zeus: 1.02 }[h.id] || 1; b.rotation.y = .38; sc.add(b); c.position.set(0, y + .08, 2.35); c.lookAt(0, y, 0); const hl = new THREE.Mesh(smoothN(b.geometry), hullM(['#1e0e1a', 1], .009)); b.add(hl); g.render(sc, c); const u = g.domElement.toDataURL('image/png'); sc.remove(b); return u; });
+    const g = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }), sc = new THREE.Scene(), c = new THREE.PerspectiveCamera(24, 1, .1, 20), m = new THREE.MeshLambertMaterial({ vertexColors: true }), l = new THREE.DirectionalLight('#fff0dc', 1.25); g.setSize(168, 168, false); g.outputEncoding = THREE.sRGBEncoding; l.position.set(-2, 3, 4); sc.add(l, new THREE.HemisphereLight('#fff', '#a07090', .95));
+    const hu = hullM(['#1e0e1a', 1], .006), out = HEROES.map(h => { const k = '#' + h.id, b = new THREE.Mesh(GFX.skin(k), m), R = SKINS[k][5], q = n => R.find(e => e[0] === n), y = q('hip')[3] + q('chest')[3] + q('head')[3] + .2 + ({ wizard: .16, witch: .16, hades: .1, medusa: .08, anubis: .08, angel: .06 }[h.id] || 0), d = { wizard: 3.1, witch: 3.1, ogre: 3, dragon: 3, storm: 3, hades: 2.9, medusa: 2.8, anubis: 2.8 }[h.id] || 2.5; b.rotation.y = .38; sc.add(b); c.position.set(0, y + .08, d); c.lookAt(0, y, 0); b.add(new THREE.Mesh(b.geometry, hu)); g.render(sc, c); const u = g.domElement.toDataURL('image/png'); sc.remove(b); return u; });
     g.dispose(); g.forceContextLoss(); return out;
   } catch (e) { return []; }
 })();

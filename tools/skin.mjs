@@ -1,79 +1,39 @@
-// Iecep monstru ķermeņus: vienkāršās formas no models.js saplūst vienā gludā ādā (attāluma lauks + "surface nets"),
-// katrai virsotnei krāsa, ēnojums (AO) un nobīde uz otru gājiena pozu. Palaiž: node tools/skin.mjs -> skins.js
+// Iecep visas figūras (tools/figures.mjs + vecie monstri no models.js) failā skins.js. Palaiž: node tools/skin.mjs [vārds,vārds]
+// '@k' = boss ar skeletu, '#k' = varonis ar skeletu, 'k' = monstrs: [tuvs, tāls] ar otro gājiena pozu
 import { Worker, isMainThread, workerData, parentPort } from 'worker_threads'; import fs from 'fs'; import vm from 'vm'; import path from 'path'; import { fileURLToPath } from 'url';
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const box = { console, Math, Float32Array, Uint8Array, performance }; box.window = box; box.self = box; vm.createContext(box); vm.runInContext(read('three.min.js'), box);
-const M = vm.runInContext(read('models.js').replace('const FOE_GEO = {', 'const FOE_SRC = {').replace(/const FOE_GEO = foeGeo.*\n/, '') + '\n;({FOE_SRC,GLOW,SPH,SP2,SPL,CYL,CY6,CON,BOX,CONF,DISC,THREE})', box), BOSS = vm.runInContext('window.BGRAB = {};' + read('bosses.js').replace('const cache = {}, geo = (k, parts) =>', 'const cache = {}, geo = (k, parts) => (window.BGRAB[k] = parts, new THREE.BufferGeometry()) || ') + ';BOSS', box), { THREE } = M;
-const { min, max, abs, exp, log, sqrt, hypot, floor, sin, cos, PI } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-// formas atpazīst pēc to parametriem: lode, stienis (arī smailināts), konuss, kaste
-const kind = g => { if (g.kd) return g.kd; const q = g.parameters || {}; let k = 'x'; if (g.type === 'SphereGeometry' && !(q.phiLength < 6) && !(q.thetaLength < 3)) k = 'o'; else if (g.type === 'BoxGeometry') k = 'b'; else if (g.type === 'CylinderGeometry' && !q.openEnded && q.height === 1 && g !== M.DISC) k = q.radiusTop ? 'r' : 'c'; return g.kd = k; };
-const ROUND = { has: g => kind(g) === 'o' }, ROD = { has: g => kind(g) === 'r' };
-const CONE = { has: g => kind(g) === 'c' };
-const only = isMainThread ? null : workerData;
-/* ---- troksnis ---- */
-const hs = (x, y, z) => { const n = sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return n - floor(n); };
-const vn = (x, y, z) => { const a = floor(x), b = floor(y), c = floor(z), s = t => t * t * (3 - 2 * t), u = s(x - a), v = s(y - b), w = s(z - c), L = (p, q, t) => p + (q - p) * t, g = (i, j, k) => hs(a + i, b + j, c + k); return L(L(L(g(0, 0, 0), g(1, 0, 0), u), L(g(0, 1, 0), g(1, 1, 0), u), v), L(L(g(0, 0, 1), g(1, 0, 1), u), L(g(0, 1, 1), g(1, 1, 1), u), v), w); };
-/* ---- dabiskākas krāsas ---- */
-const nat = hex => { const c = new THREE.Color(hex), q = {}; c.getHSL(q); const s = q.s * (q.l > .8 ? .55 : .6), l = q.l > .5 ? .5 + (q.l - .5) * .72 : q.l * .95; c.setHSL(q.h, s, l); c.convertSRGBToLinear(); return [c.r, c.g, c.b]; };
-const metal = hex => { const c = new THREE.Color(hex), q = {}; c.getHSL(q); return q.s < .22 && q.l > .55 && q.h > .5 && q.h < .72; };
-function prep(list) {
-  return list.map(([geo, color, p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0]]) => { const o = new THREE.Object3D(); o.position.set(...p); o.rotation.set(...r); o.updateMatrix(); const R = o.matrix.clone(), I = R.clone().invert(), S = s.length ? s : [s, s, s]; o.scale.set(...S); o.updateMatrix(); return { geo, color, S, R, I: I.elements, M: o.matrix.clone() }; });
+import { M, root, read } from './box.mjs'; import { make } from './sculpt.mjs'; import { build } from './figures.mjs';
+const { THREE } = M, { max, min, abs, round, sqrt, hypot } = Math, { Fig, bake } = make(THREE, M.GLOW), S = build(Fig), OUT = process.env.OUT || path.join(root, 'skins.js');
+const GL = [...new Set([...Object.values(M.GLOW), 2, 2.4, 1, .8, .5, -.8, -.7, -.65])].sort((a, b) => a - b), near = v => { let b = 0, d = 9; GL.forEach((g, i) => { if (g * v > 0 && abs(g - v) < d) { d = abs(g - v); b = i + 1; } }); return b; };
+/* ---- vecie monstri: katra forma = savs kauls, B poza no FOE_SRC ---- */
+const kind = g => { const q = g.parameters || {}; if (g.type === 'SphereGeometry' && !(q.phiLength < 6) && !(q.thetaLength < 3)) return 'o'; if (g.type === 'BoxGeometry') return 'b'; if (g.type === 'CylinderGeometry' && !q.openEnded && q.height === 1 && g !== M.DISC && !(q.thetaLength < 6)) return q.radiusTop ? 'r' : 'c'; return 'x'; };
+const nat = hex => { const c = new THREE.Color(hex), q = {}; c.getHSL(q); c.setHSL(q.h, q.s * (q.l > .8 ? .55 : .62), q.l > .5 ? .5 + (q.l - .5) * .72 : q.l * .95); return '#' + c.getHexString(); }, steel = hex => { const q = {}; new THREE.Color(hex).getHSL(q); return q.s < .22 && q.l > .55 && q.h > .5 && q.h < .72; };
+const mat = ([, , p = [0, 0, 0], , r = [0, 0, 0]]) => { const o = new THREE.Object3D(); o.position.set(...p); o.rotation.set(...r); o.updateMatrix(); return o.matrix; };
+const FURRY = new Set(['goose', 'hellbat', 'stymph']);
+function legacy(k) { const [A, B] = M.FOE_SRC[k].parts, F = new Fig({ hip: ['', 0, 0, 0] }), WB = { hip: new THREE.Matrix4() }; A.forEach((a, i) => { F.bone('p' + i, mat(a)); WB['p' + i] = mat(B[i]); });
+  F.on('hip'); F.old(A.map(a => [a[0], M.GLOW[a[1]] ? a[1] : nat(a[1]), a[2], a[3], a[4]]), kind, { rigid: 1, each: (i, g, col, s) => { const t = kind(g), glow = M.GLOW[A[i][1]], sz = (s && s.length ? min(...s) : s || 1), soft = !glow && !steel(A[i][1]) && t !== 'b' && t !== 'x' && sz > .05; return { b: 'p' + i, g: soft ? 'skin' : 'h' + (t === 'b' ? i % 3 : steel(A[i][1]) ? 'm' + i % 2 : glow ? 'g' + i % 2 : 'x' + i % 2), k: soft ? .06 : .012, t: soft ? (FURRY.has(k) ? 'none' : k === 'treant' ? 'wood' : 'skin') : 'none', met: steel(A[i][1]) ? .7 : 0, dim: glow > 2 ? .5 : 1 }; } }); return { F, WB }; }
+const skinned = (g, W, R0) => { const n = g.pos.length / 3, P = new Float32Array(n * 3), Q = new Float32Array(n * 3), v = new THREE.Vector3(), ms = g.names.map(k => W[k].clone().multiply(new THREE.Matrix4().makeTranslation(...R0[k].map(q => -q)))); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { const w = g.bw[i * 3 + j]; if (!w) continue; const e = ms[g.bi[i * 3 + j]].elements, x = g.pos[i * 3], y = g.pos[i * 3 + 1], z = g.pos[i * 3 + 2], a = g.nor[i * 3], b = g.nor[i * 3 + 1], c = g.nor[i * 3 + 2]; for (let r = 0; r < 3; r++) { P[i * 3 + r] += w * (e[r] * x + e[4 + r] * y + e[8 + r] * z + e[12 + r]); Q[i * 3 + r] += w * (e[r] * a + e[4 + r] * b + e[8 + r] * c); } } return [P, Q]; };
+/* ---- pakošana: trijstūri sakārtoti pēc kaimiņiem, skaitļi kā starpības mainīgā garumā ---- */
+function pack(g, del, rig) {
+  const T = g.idx.length / 3, n0 = g.pos.length / 3, V = Array.from({ length: n0 }, () => []); for (let i = 0; i < g.idx.length; i++) V[g.idx[i]].push(i / 3 | 0); const done = new Uint8Array(T), id = new Int32Array(n0).fill(-1), order = [], ix = []; let hw = 0; const q = []; let h = 0;
+  for (let s = 0; s < T; s++) { if (done[s]) continue; q.push(s); done[s] = 1; while (h < q.length) { const t = q[h++]; for (let j = 0; j < 3; j++) { const v = g.idx[t * 3 + j]; if (id[v] < 0) { id[v] = hw++; order.push(v); } ix.push(id[v]); for (const u of V[v]) if (!done[u]) { done[u] = 1; q.push(u); } } } }
+  const n = order.length; if (n > 65535) throw Error('liels'); const sp = max(...g.pos.map(abs)), sd = del ? max(1e-6, ...del.map(abs)) : 0, o = [], b = v => o.push(v & 255), vi = v => { while (v > 127) { b(v & 127 | 128); v >>>= 7; } b(v); }, zz = v => vi(v < 0 ? -v * 2 - 1 : v * 2);
+  let p = [0, 0, 0]; for (const v of order) for (let j = 0; j < 3; j++) { const u = round(g.pos[v * 3 + j] / sp * 4095); zz(u - p[j]); p[j] = u; }
+  if (del) { p = [0, 0, 0]; for (const v of order) for (let j = 0; j < 3; j++) { const u = round(del[v * 3 + j] / sd * 127); b(u - p[j]); p[j] = u; } }
+  for (const v of order) { let [x, y, z] = [g.nor[v * 3], g.nor[v * 3 + 1], g.nor[v * 3 + 2]]; const l = abs(x) + abs(y) + abs(z) || 1; x /= l; y /= l; if (z < 0) [x, y] = [(1 - abs(y)) * (x < 0 ? -1 : 1), (1 - abs(x)) * (y < 0 ? -1 : 1)]; b(round(x * 127)); b(round(y * 127)); }
+  p = [0, 0, 0]; for (const v of order) for (let j = 0; j < 3; j++) { const u = round(sqrt(min(1, max(0, g.rgb[v * 3 + j]))) * 255); b(u - p[j]); p[j] = u; }
+  for (const v of order) b(g.glo[v] ? near(g.glo[v]) : 0); let m = 0; for (const v of ix) { vi(m - v); if (v === m) m++; }
+  if (rig) for (const v of order) { const w = [0, 1, 2].map(j => round(g.bw[v * 3 + j] * 255)); b(g.bi[v * 3]); b(255 - w[0]); if (w[0] < 255) { b(g.bi[v * 3 + 1]); b(g.bi[v * 3 + 2]); b(w[1]); } }
+  return [n, ix.length, +sp.toFixed(5), +sd.toFixed(5), Buffer.from(Uint8Array.from(o)).toString('base64')];
 }
-function field(P) { // attālums līdz vienai formai tās pašas telpā
-  const { I: e, S, geo } = P, [a, b, c] = S.map(abs), rod = ROD.has(geo), con = CONE.has(geo), bx = kind(geo) === 'b', tp = rod ? geo.parameters.radiusTop : 1, thin = tp === 1 && geo.parameters.radiusBottom === 1, m = min(a, b, c);
-  return (x, y, z) => {
-    const X = e[0] * x + e[4] * y + e[8] * z + e[12], Y = e[1] * x + e[5] * y + e[9] * z + e[13], Z = e[2] * x + e[6] * y + e[10] * z + e[14];
-    if (rod || con) { const t = clamp(Y / b + .5, 0, 1), q = hypot(X * a / a, Z * a / c), k = con ? a * (1 - t) + .012 : (thin ? a * (1.1 - .16 * t + .12 * sin(t * PI)) : a * (geo.parameters.radiusBottom + (tp - geo.parameters.radiusBottom) * t)); return hypot(q, max(0, abs(Y) - b / 2)) - k; }
-    if (bx) { const r = m * .46, u = max(0, abs(X) - a / 2 + r), v = max(0, abs(Y) - b / 2 + r), w = max(0, abs(Z) - c / 2 + r); return hypot(u, v, w) - r + min(0, max(abs(X) - a / 2, abs(Y) - b / 2, abs(Z) - c / 2) + r); }
-    const k0 = hypot(X / a, Y / b, Z / c), k1 = hypot(X / a / a, Y / b / b, Z / c / c); return k1 < 1e-6 ? -m : k0 * (k0 - 1) / k1;
-  };
+const rigOf = F => { const N = Object.keys(F.B); return N.map(k => { const [p, x, y, z] = F.B[k]; return [k, p ? N.indexOf(p) : -1, ...[x, y, z].map(v => +v.toFixed(4))]; }); };
+export function one(k) {
+  if (k[0] === '@') { const F = S.BOSS[k.slice(1)](), g = bake(F, { verts: 8200, h: .0145 }); return [...pack(g, null, 1), rigOf(F)]; }
+  if (k[0] === '#') { const F = S.HERO[k.slice(1)](), g = bake(F, { verts: 5600, h: .0125, paint: .34 }); return [...pack(g, null, 1), rigOf(F)]; }
+  const m = S.MON[k]; let F, WA, WB, q = 1; if (m) { F = m[1](); WA = m[1](m[2](1)).W; WB = m[1](m[2](-1)).W; } else { const l = legacy(k); F = l.F; WA = F.W; WB = l.WB; }
+  const big = ['titan', 'cronus', 'minotaur', 'magma', 'demon', 'griffin', 'golem', 'statue'].includes(k), lo1 = bake(F, { h: big ? .034 : .026, lods: [big ? 620 : 430] }).map(g => g); const L = [bake(F, { h: big ? .017 : .016, verts: ['golem', 'statue'].includes(k) ? 2600 : big ? 3900 : 1850 }), lo1[0]]; let lo = 0; if (m) { const [P] = skinned(L[0], WA, F.R0); let hi = -9; lo = 9; const ys = []; for (let i = 1; i < P.length; i += 3) ys.push(P[i]); ys.sort((a, b) => a - b); lo = ys[ys.length * .002 | 0]; hi = ys[ys.length * .995 | 0]; q = m[0] / (hi - lo); }
+  return L.map(g => { const [A, Na] = skinned(g, WA, F.R0), [B] = skinned(g, WB, F.R0), f = P => P.map((v, i) => (v - (i % 3 === 1 ? lo : 0)) * q), a = f(A), b = f(B); return pack({ ...g, pos: Array.from(a), nor: Array.from(Na) }, Array.from(b, (v, i) => v - a[i])); });
 }
-const minR = P => { const [a, b, c] = P.S.map(abs); return ROD.has(P.geo) ? min(a, c) * min(P.geo.parameters.radiusTop, P.geo.parameters.radiusBottom) : ROD.has(P.geo) || CONE.has(P.geo) ? min(a, c) : kind(P.geo) === 'b' ? min(a, b, c) / 2 : min(a, b, c); };
-const FUR = new Set(['lion', 'wolf', 'minotaur', 'boar', 'cerberus', 'griffin', 'sphinx', 'satyr', 'harpy', 'goose', 'stymph', 'cyclops', 'demon', 'gremlin']);
-const EYE = .85, STONE = new Set(['golem', 'magma', 'statue', 'titan', 'cronus']);
-const CRISP = new Set(['mummy', 'titan']);
-function skin(name, A, B, h) {
-  const can = P => ROUND.has(P.geo) || ROD.has(P.geo) || CONE.has(P.geo) || kind(P.geo) === 'b' && !CRISP.has(name), soft = A.map(P => can(P) && !M.GLOW[P.color] && !metal(P.color) && P.color !== '#1c0d18' && P.color !== '#2a0d18' && minR(P) > h * (CONE.has(P.geo) ? 1.2 : kind(P.geo) === 'b' ? .42 : .95)), S = A.map((_, i) => i).filter(i => soft[i]);
-  if (A !== B) for (const P of [...A, ...B]) if (M.GLOW[P.color] && ROUND.has(P.geo) && max(...P.S.map(abs)) < .2 && P.S[2] < P.S[0] * 1.3) { P.M.scale(new THREE.Vector3(.72, .66, .9)); P.dim = .45; }
-  const F = A.map(P => can(P) ? field(P) : null), K = .034, col = A.map(P => nat(P.color)), inv = A.map(P => P.M.clone().invert()), T = B.map((P, i) => P.M.clone().multiply(inv[i]).elements);
-  const D = (x, y, z) => { let s = 0; for (const i of S) { const d = F[i](x, y, z); if (d < .3) s += exp(-d / K); } return s < 1e-9 ? .5 : -K * log(s); };
-  const fur = FUR.has(name), amp = STONE.has(name) ? .02 : .009, f = (x, y, z) => { const d = D(x, y, z); return abs(d) < .12 ? d + (vn(x * 7 + 9, y * 7, z * 7) - .5) * amp * 2 + (fur ? (vn(x * 30, y * 9 - z * 7, z * 13 + y * 5) - .5) * .026 : (vn(x * 17, y * 17 + 5, z * 17) - .5) * amp) : d; };
-  const pos = [], del = [], rgb = [], glo = [], idx = [];
-  const tint = (p, n, c, hard) => { let ao = 1; for (let i = 1; i < 6; i++) { const q = i * .055; ao -= max(0, q - D(p[0] + n[0] * q, p[1] + n[1] * q, p[2] + n[2] * q)) * 1.9 / 2 ** (i * .55); } ao = clamp(ao, hard ? .45 : .22, 1) * (.7 + .3 * min(1, max(0, p[1]) / .5)); const m = (.86 + .28 * vn(p[0] * 9, p[1] * 9, p[2] * 9)) * (fur ? .74 + .5 * vn(p[0] * 34, p[1] * 11 - p[2] * 8, p[2] * 15 + p[1] * 6) : .9 + .2 * vn(p[0] * 31, p[1] * 31, p[2] * 31)), b = 1 - n[1] * .13; return c.map((v, i) => v * ao * m * b * (1 - (1 - ao) * [.0, .12, .16][i])); };
-  const move = p => { let s = 0; const o = [0, 0, 0]; for (let i = 0; i < A.length; i++) if (soft[i]) { const w = exp(-max(0, F[i](...p)) / .03) + 1e-9, t = T[i]; s += w; for (let j = 0; j < 3; j++) o[j] += w * (t[j] * p[0] + t[4 + j] * p[1] + t[8 + j] * p[2] + t[12 + j]); } return o.map((v, j) => v / s - p[j]); };
-  if (S.length) { // surface nets
-    const b = new THREE.Box3(); for (const i of S) { const g = A[i].geo.clone().applyMatrix4(A[i].M); g.computeBoundingBox(); b.union(g.boundingBox); } b.expandByScalar(h * 2.5 + .03); const n = ['x', 'y', 'z'].map(k => Math.ceil((b.max[k] - b.min[k]) / h) + 1), V = new Float32Array(n[0] * n[1] * n[2]), at = (i, j, k) => i + n[0] * (j + n[1] * k), W = (i, j, k) => [b.min.x + i * h, b.min.y + j * h, b.min.z + k * h];
-    for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) V[at(i, j, k)] = f(...W(i, j, k)); const id = new Int32Array(V.length).fill(-1);
-    for (let k = 0; k < n[2] - 1; k++) for (let j = 0; j < n[1] - 1; j++) for (let i = 0; i < n[0] - 1; i++) {
-      let c = 0, x = 0, y = 0, z = 0; const v = (a, q, r) => V[at(i + a, j + q, k + r)], E = (a, q, r, A2, Q, R2) => { const s = v(a, q, r), t = v(A2, Q, R2); if (s < 0 === t < 0) return; const u = s / (s - t); c++; x += a + (A2 - a) * u; y += q + (Q - q) * u; z += r + (R2 - r) * u; };
-      for (const [a, q] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { E(0, a, q, 1, a, q); E(a, 0, q, a, 1, q); E(a, q, 0, a, q, 1); } if (!c) continue;
-      let p = [b.min.x + (i + x / c) * h, b.min.y + (j + y / c) * h, b.min.z + (k + z / c) * h]; const e = h * .3; let N = [0, 0, 0]; for (let it = 0; it < 2; it++) { const d = f(...p); N = [f(p[0] + e, p[1], p[2]) - f(p[0] - e, p[1], p[2]), f(p[0], p[1] + e, p[2]) - f(p[0], p[1] - e, p[2]), f(p[0], p[1], p[2] + e) - f(p[0], p[1], p[2] - e)]; const l = hypot(...N) || 1; N = N.map(v => v / l); p = p.map((v, q) => v - N[q] * clamp(d, -h * .4, h * .4)); }
-      id[at(i, j, k)] = pos.length / 3; pos.push(...p); del.push(...move(p)); glo.push(0);
-      let s = 0; const cc = [0, 0, 0]; for (const q of S) { const w = exp(-F[q](...p) / .014); if (!isFinite(w)) continue; s += w; for (let r = 0; r < 3; r++) cc[r] += col[q][r] * w; } rgb.push(...tint(p, N, cc.map(v => v / s)));
-    }
-    for (let k = 1; k < n[2] - 1; k++) for (let j = 1; j < n[1] - 1; j++) for (let i = 1; i < n[0] - 1; i++) { const s = V[at(i, j, k)] < 0; const Q = (o, a, q, c, d) => { if (s === o < 0) return; const v = [a, q, c, d]; if (v.some(t => t < 0)) return; if (s) idx.push(a, q, c, a, c, d); else idx.push(a, c, q, a, d, c); };
-      Q(V[at(i + 1, j, k)], id[at(i, j - 1, k - 1)], id[at(i, j, k - 1)], id[at(i, j, k)], id[at(i, j - 1, k)]); Q(V[at(i, j + 1, k)], id[at(i - 1, j, k - 1)], id[at(i - 1, j, k)], id[at(i, j, k)], id[at(i, j, k - 1)]); Q(V[at(i, j, k + 1)], id[at(i - 1, j - 1, k)], id[at(i, j - 1, k)], id[at(i, j, k)], id[at(i - 1, j, k)]); }
-  }
-  const ns = pos.length / 3;
-  A.forEach((P, i) => { if (soft[i]) return; let g = P.geo; const g0 = g.index ? g.toNonIndexed() : g.clone(); g0.applyMatrix4(P.M); if (g.flat) g0.computeVertexNormals(); const p = g0.attributes.position, nn = g0.attributes.normal, gl = M.GLOW[P.color] ? P.dim ? -1 : M.GLOW[P.color] : 0, t = T[i], c = gl ? (q => { const u = new THREE.Color(q).convertSRGBToLinear(); return [u.r, u.g, u.b]; })(P.color) : col[i], m = new Map();
-    for (let j = 0; j < p.count; j++) { const v = [p.getX(j), p.getY(j), p.getZ(j)], N = [nn.getX(j), nn.getY(j), nn.getZ(j)], key = [...v, ...N].map(q => Math.round(q * 400)).join(); let k = m.get(key); if (k === undefined) { m.set(key, k = pos.length / 3); pos.push(...v); for (let q = 0; q < 3; q++) del.push(t[q] * v[0] + t[4 + q] * v[1] + t[8 + q] * v[2] + t[12 + q] - v[q]); rgb.push(...(gl ? c : tint(v, N, c, 1))); glo.push(gl < 0 ? EYE : gl); } idx.push(k); } });
-  return { pos, del, rgb, glo, idx, ns };
-}
-/* ---- pakošana ---- */
-const GL = [...new Set([...Object.values(M.GLOW), EYE])]; let out = {}, tot = 0;
-const b64 = a => Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64');
-if (isMainThread) { // darbu sadala četriem
-  const all = [...Object.keys(M.FOE_SRC), ...Object.keys(BOSS.DEF).map(k => '@' + k)], want = process.argv[2] && process.argv[2].split(','); let old = {}; if (want) old = vm.runInNewContext(read('skins.js') + ';SKINS');
-  const parts = await Promise.all([0, 1, 2, 3].map(i => new Promise((ok, no) => { const w = new Worker(fileURLToPath(import.meta.url), { workerData: (want || all).filter((_, j) => j % 4 === i) }); w.on('message', ok); w.on('error', no); })));
-  const got = Object.assign({}, ...parts); for (const k of [...Object.keys(old), ...Object.keys(got)].sort()) out[k] = got[k] || old[k];
-}
-const pack = g => {
-  const n = g.pos.length / 3, sp = max(...g.pos.map(abs)), sd = max(1e-6, ...g.del.map(abs)), i16 = Int16Array.from(g.pos, v => Math.round(v / sp * 32767)), i8 = Int8Array.from(g.del, v => Math.round(v / sd * 127)), u8 = Uint8Array.from(g.rgb, v => Math.round(sqrt(clamp(v, 0, 1)) * 255)), gl = Uint8Array.from(g.glo, v => v ? GL.indexOf(v) + 1 : 0), ix = Uint16Array.from(g.idx);
-  tot += n; if (n > 65535) throw Error('liels'); return [n, +sp.toFixed(5), +sd.toFixed(5), b64(i16), b64(i8), b64(u8), b64(gl), b64(ix)]; };
-for (const k in M.FOE_SRC) { if (!only || !only.includes(k)) continue; const [a, b] = M.FOE_SRC[k].parts; if (a.length !== b.length) throw Error(k + ' pozas atšķiras'); const A = prep(a), B = prep(b); out[k] = [1650, 420].map((want, lod) => {
-  let h = lod ? .085 : .05, g; for (let i = 0; i < 4; i++) { g = skin(k, A, B, h); const q = g.ns / want; if (!g.ns || abs(q - 1) < .12) break; h = clamp(h * sqrt(q), .017, .16); }
-  const q = pack(g); console.log(k, lod, 'v', q[0], 'āda', g.ns, 'tri', g.idx.length / 3, 'h', h.toFixed(3)); return q; }); }
-/* bosi: katrai locītavai sava daļa, bez otrās pozas */
-const mat = {}; for (const k in BOSS.DEF) if (only && only.includes('@' + k)) BOSS.DEF[k](mat);
-let bt = 0; for (const k in box.BGRAB) { const A = prep(box.BGRAB[k]), kindName = Object.keys(BOSS.DEF).find(q => k.startsWith(q)); let h = .08, g = skin(kindName, A, A, h); if (g.ns > 750) g = skin(kindName, A, A, h * sqrt(g.ns / 750)); if (!g.pos.length) continue; const q = pack(g); q[4] = 0; out['@' + k] = q; bt += q[0]; } console.log('bosi', bt);
-if (!isMainThread) parentPort.postMessage(out); else fs.writeFileSync(path.join(root, 'skins.js'), `// Izveido tools/skin.mjs: monstru ķermeņi (nemaini ar roku)\nconst SKIN_GLOW=${JSON.stringify(GL)};\nconst SKINS=${JSON.stringify(out)};\n`);
+if (isMainThread) { const all = [...Object.keys(S.BOSS).map(k => '@' + k), ...Object.keys(S.HERO).map(k => '#' + k), ...new Set([...Object.keys(S.MON), ...Object.keys(M.FOE_SRC)])], want = process.argv[2] ? process.argv[2].split(',') : all.slice(); let out = process.argv[2] && fs.existsSync(OUT) ? vm.runInNewContext(fs.readFileSync(OUT, 'utf8') + ';SKINS') : {}; out = { ...out }; const t0 = Date.now();
+  await Promise.all(Array.from({ length: min(4, want.length) }, () => new Promise((ok, no) => { const w = new Worker(fileURLToPath(import.meta.url), { workerData: 1 }), next = () => { const k = want.shift(); if (!k) { w.postMessage(0); return ok(); } w.postMessage(k); }; w.on('message', ([k, v, ms]) => { out[k] = v; console.log(k, typeof v[0] === 'number' ? v[0] : v.map(q => q[0]).join('/'), (JSON.stringify(v).length / 1024 | 0) + ' KB', ms + ' ms'); next(); }); w.on('error', e => { console.error(e); no(e); }); next(); })));
+  const srt = {}; for (const k of Object.keys(out).sort()) if (all.includes(k)) srt[k] = out[k]; const txt = `// Izveido tools/skin.mjs: visu figūru ķermeņi (nemaini ar roku)\nconst SKIN_GLOW=${JSON.stringify(GL)};\nconst SKINS=${JSON.stringify(srt)};\n`; fs.writeFileSync(OUT, txt); console.log('kopā', (txt.length / 1048576).toFixed(2), 'MB', Date.now() - t0, 'ms'); }
+else parentPort.on('message', k => { if (!k) return parentPort.close(); const t = Date.now(); parentPort.postMessage([k, one(k), Date.now() - t]); });

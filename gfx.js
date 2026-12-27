@@ -51,14 +51,28 @@ const GFX = (() => {
       q.xz*=1.+sin(uT*2.3+an.x*.05)*.022*hy;q.x+=sin(an.x)*.045*an.y*hy+sin(uT*3.6+position.z*2.6+an.x*.2)*max(0.,-position.z-.45)*.24;q.y+=abs(cos(an.x))*.05*an.y;
       float y0=q.y;q.y-=.3;q=lifeT(q,y0);q.y+=.3;q.z+=an.z*.22-an.w*.16;transformed=q;}`;
   const deep = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); deep.onBeforeCompile = s => { s.uniforms.uT = U.uT; s.vertexShader = LIFE_A + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + LIFE_P); }; deep.customProgramCacheKey = () => 'deep';
-  // skins.js atkodēšana: lod 0 tuvumam, 1 tālumam
-  const raw = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
-  function skin(k, lod) {
-    const [n, sp, sd, P, Dl, C, Gl, I] = lod === undefined ? SKINS[k] : SKINS[k][lod], p = Float32Array.from(new Int16Array(raw(P)), v => v / 32767 * sp), d = Dl && Float32Array.from(new Int8Array(raw(Dl)), v => v / 127 * sd), c = Float32Array.from(new Uint8Array(raw(C)), v => (v / 255) ** 2), e = Float32Array.from(new Uint8Array(raw(Gl)), v => v ? SKIN_GLOW[v - 1] : 0), g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(p, 3)); if (d) g.setAttribute('dl', new THREE.BufferAttribute(d, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('glow', new THREE.BufferAttribute(e, 1)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(raw(I)), 1)); g.computeVertexNormals(); return g;
+  // skins.js atkodēšana: '@' un '#' figūras ar skeletu, pārējās [tuvumam, tālumam] ar otro gājiena pozu
+  const SKG = {};
+  function skin(k, lod = 0) {
+    const id = k + lod; if (SKG[id]) return SKG[id]; const E = SKINS[k], one = typeof E[0] === 'number', [n, m, sp, sd, s] = one ? E : E[lod], b = atob(s); let o = 0; const u8 = () => b.charCodeAt(o++), vi = () => { let v = 0, q = 0, c; do { c = b.charCodeAt(o++); v |= (c & 127) << q; q += 7; } while (c > 127); return v; };
+    const g = new THREE.BufferGeometry(), P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), L = new Float32Array(n), I = new Uint16Array(m), p = [0, 0, 0], set = (q, a, z, nn) => g.setAttribute(q, new THREE.BufferAttribute(a, z, nn));
+    for (let i = 0; i < n * 3; i++) { const v = vi(); p[i % 3] += v & 1 ? -(v + 1) / 2 : v / 2; P[i] = p[i % 3] / 4095 * sp; }
+    if (sd) { const D = new Float32Array(n * 3); p.fill(0); for (let i = 0; i < n * 3; i++) { p[i % 3] = (p[i % 3] + u8()) << 24 >> 24; D[i] = p[i % 3] / 127 * sd; } set('dl', D, 3); }
+    for (let i = 0; i < n; i++) { let x = (u8() << 24 >> 24) / 127, y = (u8() << 24 >> 24) / 127; const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) [x, y] = [(1 - Math.abs(y)) * (x < 0 ? -1 : 1), (1 - Math.abs(x)) * (y < 0 ? -1 : 1)]; const l = Math.hypot(x, y, z) || 1; N[i * 3] = x / l; N[i * 3 + 1] = y / l; N[i * 3 + 2] = z / l; }
+    p.fill(0); for (let i = 0; i < n * 3; i++) { p[i % 3] = (p[i % 3] + u8()) & 255; C[i] = (p[i % 3] / 255) ** 2; }
+    for (let i = 0; i < n; i++) { const v = u8(); L[i] = v ? SKIN_GLOW[v - 1] : 0; }
+    let hw = 0; for (let i = 0; i < m; i++) { const v = hw - vi(); I[i] = v; if (v === hw) hw++; }
+    set('position', P, 3); set('normal', N, 3); set('sn', N, 3); set('color', C, 3); set('glow', L, 1); g.setIndex(new THREE.BufferAttribute(I, 1));
+    if (one) { const B = new Uint8Array(n * 4), W = new Uint8Array(n * 4); for (let i = 0; i < n * 4; i += 4) { B[i] = u8(); const w = 255 - u8(); W[i] = w; if (w < 255) { B[i + 1] = u8(); B[i + 2] = u8(); const v = u8(); W[i + 1] = v; W[i + 2] = Math.max(0, 255 - w - v); } } set('skinIndex', B, 4); set('skinWeight', W, 4, true); }
+    return SKG[id] = g;
   }
-  function pbr({ rough = .75, metal = 0, bump = .05, scale = .35, glow = 0, key = 'p', tree, rim, life, fade } = {}) {
-    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: metal, envMapIntensity: metal ? 1.5 : .55, side: tree ? THREE.DoubleSide : THREE.FrontSide }); m.env0 = m.envMapIntensity; mats.push(m);
+  // figūra ar skeletu: grupa katrai locītavai, ķermenis un kontūra kopīgā skeletā; kauli bez vecāka karājas pie root
+  function puppet(k, root, mat, hull) {
+    const g = skin(k), J = { root }, L = [], inv = [], at = []; for (const [n, q, x, y, z] of SKINS[k][5]) { const o = new THREE.Group(), a = q < 0 ? [0, 0, 0] : at[q]; o.position.set(x, y, z); o.p0 = o.position.clone(); (q < 0 ? root : L[q]).add(o); J[n] = o; L.push(o); at.push([a[0] + x, a[1] + y, a[2] + z]); inv.push(new THREE.Matrix4().makeTranslation(-a[0] - x, -a[1] - y, -a[2] - z)); }
+    const sk = new THREE.Skeleton(L, inv), I = new THREE.Matrix4(); [mat, hull].forEach((t, i) => { const o = new THREE.SkinnedMesh(g, t); o.bind(sk, I); o.frustumCulled = false; if (i) o.layers.set(1); else o.castShadow = o.receiveShadow = true; root.add(o); }); J.sk = sk; return J;
+  }
+  function pbr({ rough = .75, metal = 0, bump = .05, scale = .35, glow = 0, key = 'p', tree, rim, life, fade, met, skinned } = {}) {
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: metal, envMapIntensity: metal ? 1.5 : .55, side: tree ? THREE.DoubleSide : THREE.FrontSide }); m.env0 = m.envMapIntensity; m.skinning = !!skinned; mats.push(m);
     const own = { uB: { value: bump }, uS: { value: scale }, uG: { value: glow }, ...(fade ? { uFd: m.fade = { value: 0 } } : {}) };
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, own, { uD: U.uD, uT: U.uT, uN: U.uN, uP: U.uP, uSunD: U.uSunD, uSunL: { value: SUNC } });
@@ -72,12 +86,12 @@ const GFX = (() => {
         // koks starp kameru un varoni izplēn punktiņos
         vec3 hv=(viewMatrix*vec4(uP+vec3(0.,1.4,0.),1.)).xyz,pv=-vViewPosition;float ht=dot(pv,hv)/dot(hv,hv),hd=length(pv-hv*ht);
         float fade=ht<.93?smoothstep(1.7,3.4,hd):1.;fade=min(fade,smoothstep(2.,6.,length(pv)));if(fade<.995&&fade<fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))+.01)discard;
-        if(vG<-.5)normal=normalize(vNormal);else ` : ''}normal=bumpN(-vViewPosition,normal,dt.r*.6+dt.g*.4,uB);
-        diffuseColor.rgb*=.72+.56*dt.r;roughnessFactor=clamp(roughnessFactor+(dt.a-.5)*.55,.12,1.);`)
+        if(vG<-.5)normal=normalize(vNormal);else ` : ''}normal=bumpN(-vViewPosition,normal,dt.r*.6+dt.g*.4,uB${met ? '*(vG<-.3?.12:.55)' : ''});
+        diffuseColor.rgb*=.72+.56*dt.r;roughnessFactor=clamp(roughnessFactor+(dt.a-.5)*.55,.12,1.);${met ? 'if(vG<-.3){metalnessFactor=-vG*.8;roughnessFactor=.38+dt.a*.1;diffuseColor.rgb*=1.15;}' : ''}`)
         .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=vColor*((vG>.01&&vG<.1?uN*2.2:max(vG,0.))+uG);${rim ? `totalEmissiveRadiance+=vec3(${rim.map(v => v.toFixed(2))})*pow(1.-abs(dot(normal,normalize(vViewPosition))),2.6)*(.16+uN*.75);` : ''}
         ${tree ? 'if(vG<-.5){vec3 sv=normalize((viewMatrix*vec4(uSunD,0.)).xyz);totalEmissiveRadiance+=vColor*uSunL*(.10+.75*pow(max(0.,dot(normalize(pv),sv)),3.));}' : ''}`);
     };
-    m.customProgramCacheKey = () => 'pbr' + key; return m;
+    m.customProgramCacheKey = () => 'pbr' + key + (skinned ? 'k' : ''); return m;
   }
   function groundMat() {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92, envMapIntensity: .5 }); m.env0 = .5; mats.push(m);
@@ -260,5 +274,5 @@ const GFX = (() => {
     const c = comp.uniforms; c.t.value = T.main.texture; c.bl.value = src.texture; c.vo.value = T.vol.texture; c.vp.value.set(1 / T.vol.width, 1 / T.vol.height); c.on.value.set(1, q > 0 ? 1 : 0); c.hurt.value = hurt; run(comp, T.ldr);
     fxaa.uniforms.t.value = T.ldr.texture; fxaa.uniforms.px.value.set(1 / T.ldr.width, 1 / T.ldr.height); run(fxaa, null);
   }
-  return { marks, skin, deep, dark, retro: v => { fxaa.uniforms.uR.value = v ? 1 : 0; }, WL, lin, mood, get night() { return U.uN.value; }, pbr, init, terrain, size, quality, render, shade, get q() { return q; }, get msaa() { return aa; }, set msaa(v) { aa = !!v; }, info: () => gl.info };
+  return { marks, skin, puppet, deep, dark, retro: v => { fxaa.uniforms.uR.value = v ? 1 : 0; }, WL, lin, mood, get night() { return U.uN.value; }, pbr, init, terrain, size, quality, render, shade, get q() { return q; }, get msaa() { return aa; }, set msaa(v) { aa = !!v; }, info: () => gl.info };
 })();
