@@ -365,7 +365,7 @@ const ACH = [
   { id: 'p3', n: 'Shards Everywhere', d: 'Smash 2500 flower pots', c: 'pots', t: 2500, g: 60 },
   { id: 'p4', n: 'Pot Rush', d: 'Smash 80 pots in one run', m: 'rp', t: 80, g: 15 },
   { id: 'd2', n: 'Diamond Hoarder', d: 'Find 600 diamonds', c: 'gems', t: 600, z: 1000 },
-  { id: 'm1', n: 'Master', d: 'Upgrade a weapon to level 12', m: 'wl', t: 12, g: 15 },
+  { id: 'm1', n: 'Master', d: 'Upgrade a weapon to level 40', m: 'wl', t: 40, g: 15 },
   { id: 'o1', n: 'Friendly', d: 'Own 6 heroes', m: 'own', t: 6, g: 20 },
   { id: 'o2', n: 'The Whole Family', d: 'Own every hero', m: 'own', t: 19, g: 80 },
   { id: 'z1', n: 'Gold Rush', d: 'Collect 12,000 gold in one run', m: 'rg', t: 12000, z: 500 },
@@ -434,6 +434,7 @@ const TUTS = {
   move: ['shoe', 'Moving', 'Drag on the left side to run and on the right side to look around. Jump again in the air. Slide downhill to go fast.'],
   fight: ['bow', 'Fighting', 'You attack on your own, there is no attack button. Your job is to move, dodge and collect. Your hero power also fires by itself when enemies are close.'],
   pot: ['pot2', 'Flower pots', 'Run into them. A yellow flower drops gold or XP, an icy blue flower drops diamonds. Taller flowers give more.'],
+  level: ['book', 'Weapon and book XP', 'Every crystal also gives XP to all your weapons and books. When the bar under one is full, it levels up by itself, up to level 99.'],
   chest: ['chest2', 'Chests', 'A chest holds one item that helps for the whole run. The first is free, then each costs more gold.'],
   well: ['well', 'Well of Wishes', 'Stand in the circle for 3 seconds. Then pick one of 3 wishes. Each makes one of your stats better.'],
   greed: ['coins', 'Hand of Midas', 'More XP and gold, but also more monsters and one more boss at the statue. Only for the brave.'],
@@ -441,7 +442,7 @@ const TUTS = {
   pow: ['magnet', 'Powerups', 'Monsters drop these glowing balls. Run over one to use it at once. The picture shows what it does.'],
   mini: ['crown2', 'Mini boss', 'Look for the crown. A red circle on the ground means a charge: step aside. Beat it and it drops a red chest with an item.'],
   trove: ['chest3', 'Boss chest', 'Bosses leave a red chest. Walk up to it and it opens by itself. A big boss gives 3 items, a mini boss gives 1.'],
-  idol: ['globe2', 'Statue of Atlas', 'Stand in the circle. First you pick 1 of 3 items, then the big boss comes. Beat it, open its chest, and leave through the gate between the legs.'],
+  idol: ['globe2', 'Statue of Atlas', 'Stand in the circle. First you pick 1 of 3 items, then the big boss comes. Fast flyers join the fight, first 10x stronger, then 100x. Beat the boss and they are gone.'],
   gate: ['gate2', 'The gate is open', 'Walk between the legs of the statue to finish the stage. Ghosts keep coming, stronger every second, until you leave or die.'],
   secret: ['question', 'Secrets', 'Every map hides owls, an old map and something strange. Leave the trail and listen for a soft chime. Secrets count as quests.']
 };
