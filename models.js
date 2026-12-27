@@ -40,7 +40,7 @@ function bake(g, lo = .62, hi = 1.22) {
   for (let i = 0; i < p.count; i++) { const y = (p.getY(i) - b.min.y) / h, u = .5 + n.getY(i) * .5, k = lo + (hi - lo) * (y * .55 + u * .45), w = (k - .92) * .22, l = (c.getX(i) + c.getY(i) + c.getZ(i)) / 3, s = 1.16, f = q => Math.max(0, l + (q - l) * s); c.setXYZ(i, f(c.getX(i)) * (k + w), f(c.getY(i)) * k, f(c.getZ(i)) * (k - w * .6)); }
   return g;
 }
-const frames = f => [bake(build(f(1))), bake(build(f(-1)))]; // divi kadri: gājiena kustība vecās spēles stilā
+const frames = f => ({ parts: [f(1), f(-1)] }); // divas gājiena pozas; vienotu ādu no tām iecep tools/skin.mjs
 const FOE_GEO = {
   goblin: frames(f => [[SPL, '#7a4a26', [0, .58, 0], [.3, .34, .24]], [BOX, '#3a2416', [0, .47, 0], [.6, .09, .5]], [SPL, '#6fae35', [0, 1.05, .05], [.34, .3, .31]], ...[-1, 1].map(s => seg('#6fae35', [s * .26, 1.08, 0], [s * .8, 1.24, -.14], .14, CON)), seg('#4f8a24', [0, 1.04, .28], [0, .95, .62], .09, CON), ...mad(1.13, .29, .15, 1.1, '#ffe45c', '#2f5a14'), [BOX, '#2a0d18', [0, .86, .3], [.28, .07, .06]], seg('#fff8e0', [-.1, .85, .33], [-.12, .99, .36], .03, CON), seg('#fff8e0', [.1, .85, .33], [.12, .99, .36], .03, CON), seg('#6fae35', [-.27, .75, 0], [-.42, .5, .2 * f], .07), seg('#6fae35', [.27, .75, 0], [.45, .72, .25], .07), seg('#8a5a2c', [.45, .6, .22], [.5, 1.35, .42 + f * .08], .06), [ROCK, '#6a4220', [.51, 1.38, .43 + f * .08], [.17, .22, .17]], ...legs(f, '#4f8a24', .15, .35, .08, '#3a2416')]),
   gremlin: frames(f => gremlin(f, '#3f9a8e', '#22605a', '#f08aa0')),

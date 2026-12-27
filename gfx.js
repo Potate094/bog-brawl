@@ -45,12 +45,24 @@ const GFX = (() => {
   const BUMP = `vec3 bumpN(vec3 p,vec3 n,float h,float k){vec3 sx=dFdx(p),sy=dFdy(p),a=cross(sy,n),b=cross(n,sx);float d=dot(sx,a);vec3 g=sign(d)*(clamp(dFdx(h),-.3,.3)*a+clamp(dFdy(h),-.3,.3)*b)*k;return normalize(abs(d)*n-g);}`;
 
   /* ---- PBR: triplanāras detaļas objekta telpā, raupjums, metāls un spīdums no virsotnēm ---- */
-  function pbr({ rough = .75, metal = 0, bump = .05, scale = .35, glow = 0, key = 'p', tree, rim } = {}) {
+  /* ---- dzīvs ķermenis: soļi, elpa, lēciens uz priekšu un trieciens tiek aprēķināti virsotnēs; an = fāze, solis, uzbrukums, trieciens ---- */
+  const LIFE_A = 'attribute vec3 dl;attribute vec4 an;uniform float uT;\nvec3 lifeT(vec3 v,float y){float w=smoothstep(.35,1.1,y)*sin(an.x)*.13*an.y,c=cos(w),s=sin(w);v.xz=vec2(c*v.x+s*v.z,c*v.z-s*v.x);float b=(an.z*.62-an.w*.5)*smoothstep(.12,.8,y);c=cos(b);s=sin(b);v.yz=vec2(c*v.y-s*v.z,c*v.z+s*v.y);return v;}\n',
+    LIFE_P = `{vec3 q=position+dl*(.5-.5*sin(an.x)*an.y);float up=-dl.z*cos(an.x)*an.y,hy=smoothstep(.25,1.3,position.y);q.y+=max(0.,up)*.75*smoothstep(.8,.15,position.y);
+      q.xz*=1.+sin(uT*2.3+an.x*.05)*.022*hy;q.x+=sin(an.x)*.045*an.y*hy+sin(uT*3.6+position.z*2.6+an.x*.2)*max(0.,-position.z-.45)*.24;q.y+=abs(cos(an.x))*.05*an.y;
+      float y0=q.y;q.y-=.3;q=lifeT(q,y0);q.y+=.3;q.z+=an.z*.22-an.w*.16;transformed=q;}`;
+  const deep = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); deep.onBeforeCompile = s => { s.uniforms.uT = U.uT; s.vertexShader = LIFE_A + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + LIFE_P); }; deep.customProgramCacheKey = () => 'deep';
+  // skins.js atkodēšana: lod 0 tuvumam, 1 tālumam
+  const raw = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
+  function skin(k, lod) {
+    const [n, sp, sd, P, Dl, C, Gl, I] = lod === undefined ? SKINS[k] : SKINS[k][lod], p = Float32Array.from(new Int16Array(raw(P)), v => v / 32767 * sp), d = Dl && Float32Array.from(new Int8Array(raw(Dl)), v => v / 127 * sd), c = Float32Array.from(new Uint8Array(raw(C)), v => (v / 255) ** 2), e = Float32Array.from(new Uint8Array(raw(Gl)), v => v ? SKIN_GLOW[v - 1] : 0), g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(p, 3)); if (d) g.setAttribute('dl', new THREE.BufferAttribute(d, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('glow', new THREE.BufferAttribute(e, 1)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(raw(I)), 1)); g.computeVertexNormals(); return g;
+  }
+  function pbr({ rough = .75, metal = 0, bump = .05, scale = .35, glow = 0, key = 'p', tree, rim, life } = {}) {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: metal, envMapIntensity: metal ? 1.5 : .55, side: tree ? THREE.DoubleSide : THREE.FrontSide }); m.env0 = m.envMapIntensity; mats.push(m);
     const own = { uB: { value: bump }, uS: { value: scale }, uG: { value: glow } };
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, own, { uD: U.uD, uT: U.uT, uN: U.uN, uP: U.uP, uSunD: U.uSunD, uSunL: { value: SUNC } });
-      s.vertexShader = 'attribute float glow;uniform float uT;varying float vG;varying vec3 vO,vN0;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvG=glow;vO=position;vN0=normal;' + (tree ? `
+      s.vertexShader = (life ? LIFE_A : 'uniform float uT;') + 'attribute float glow;varying float vG;varying vec3 vO,vN0;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (life ? 'objectNormal=lifeT(objectNormal,position.y);' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvG=glow;vO=position;vN0=normal;' + (life ? LIFE_P : '') + (tree ? `
 #ifdef USE_INSTANCING
  if(glow<-.5){float ph=instanceMatrix[3].x*.7+instanceMatrix[3].z*.5,hy=position.y;transformed.x+=(sin(uT*1.3+ph)*.022*hy+sin(uT*3.7+ph+dot(position,vec3(5.,3.,4.)))*.03);transformed.z+=cos(uT*1.05+ph)*.016*hy;}
 #endif` : ''));
@@ -62,7 +74,7 @@ const GFX = (() => {
         float fade=ht<.93?smoothstep(1.7,3.4,hd):1.;fade=min(fade,smoothstep(2.,6.,length(pv)));if(fade<fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))+.01)discard;
         if(vG<-.5)normal=normalize(vNormal);else ` : ''}normal=bumpN(-vViewPosition,normal,dt.r*.6+dt.g*.4,uB);
         diffuseColor.rgb*=.72+.56*dt.r;roughnessFactor=clamp(roughnessFactor+(dt.a-.5)*.55,.12,1.);`)
-        .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=vColor*((vG>.01&&vG<.1?uN*2.2:max(vG,0.))+uG);${rim ? `totalEmissiveRadiance+=vec3(${rim.map(v => v.toFixed(2))})*pow(1.-abs(dot(normal,normalize(vViewPosition))),2.6)*.55;` : ''}
+        .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=vColor*((vG>.01&&vG<.1?uN*2.2:max(vG,0.))+uG);${rim ? `totalEmissiveRadiance+=vec3(${rim.map(v => v.toFixed(2))})*pow(1.-abs(dot(normal,normalize(vViewPosition))),2.6)*(.16+uN*.75);` : ''}
         ${tree ? 'if(vG<-.5){vec3 sv=normalize((viewMatrix*vec4(uSunD,0.)).xyz);totalEmissiveRadiance+=vColor*uSunL*(.10+.75*pow(max(0.,dot(normalize(pv),sv)),3.));}' : ''}`);
     };
     m.customProgramCacheKey = () => 'pbr' + key; return m;
@@ -246,5 +258,5 @@ const GFX = (() => {
     const c = comp.uniforms; c.t.value = T.main.texture; c.bl.value = src.texture; c.vo.value = T.vol.texture; c.vp.value.set(1 / T.vol.width, 1 / T.vol.height); c.on.value.set(1, q > 0 ? 1 : 0); c.hurt.value = hurt; run(comp, T.ldr);
     fxaa.uniforms.t.value = T.ldr.texture; fxaa.uniforms.px.value.set(1 / T.ldr.width, 1 / T.ldr.height); run(fxaa, null);
   }
-  return { marks, retro: v => { fxaa.uniforms.uR.value = v ? 1 : 0; }, WL, lin, mood, get night() { return U.uN.value; }, pbr, init, terrain, size, quality, render, shade, get q() { return q; }, info: () => gl.info };
+  return { marks, skin, deep, retro: v => { fxaa.uniforms.uR.value = v ? 1 : 0; }, WL, lin, mood, get night() { return U.uN.value; }, pbr, init, terrain, size, quality, render, shade, get q() { return q; }, info: () => gl.info };
 })();

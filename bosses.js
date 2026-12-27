@@ -6,7 +6,7 @@ const BOSS = (() => {
   const tap = (c, a, b, ra, rb = ra) => seg(c, a, b, ra, cone(ra, rb)), ball = (c, p, r) => [S16, c, p, r.length ? r : [r, r, r]];
   const LR = f => [-1, 1].flatMap(f), eye = (c, x, y, z, r) => LR(s => [[SP2, '#1c0d18', [s * x, y, z], [r * 1.5, r * 1.2, r * .9]], [SP2, c, [s * x, y, z + r * .5], [r, r * .75, r * .7]]]);
   const row = (c, y, z, w, n, k) => Array.from({ length: n }, (_, i) => { const q = i / (n - 1) - .5; return [CON, c, [q * w, y, z - q * q * w * .5], [.035 * k, .13 * k, .035 * k], [3.14, 0, 0]]; });
-  const cache = {}, geo = (k, parts) => cache[k] || (cache[k] = smoothB(bake(build(parts), .74, 1.14)));
+  const cache = {}, geo = (k, parts) => cache[k] || (cache[k] = smoothB(SKINS['@' + k] ? GFX.skin('@' + k) : bake(build(parts), .74, 1.14)));
   let smoothB = g => g, SCENE, MATS = [], HULL;
 
   /* ---- skelets: grupa katrai locītavai; katras daļas galā ir lode, kas ielien nākamajā ---- */

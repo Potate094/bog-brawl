@@ -94,12 +94,18 @@ function smoothN(g) {
   for (let i = 0; i < a.count; i++) { const k = key(i), v = m.get(k) || [0, 0, 0]; v[0] += b.getX(i); v[1] += b.getY(i); v[2] += b.getZ(i); m.set(k, v); }
   for (let i = 0; i < a.count; i++) { const v = m.get(key(i)), l = hypot(...v) || 1; o[i * 3] = v[0] / l; o[i * 3 + 1] = v[1] / l; o[i * 3 + 2] = v[2] / l; } g.setAttribute('sn', new THREE.BufferAttribute(o, 3)); return g;
 }
-const hFoe = hullM(['#24060c', .6], .0046), hShot = hullM(['#fff3c4', 1.1], .0032), hBad = hullM(['#ff1030', 1.8], .005), hHero = hullM(['#eaffff', 1.25], .004);
-const FOE_DAY = GFX.lin('#24060c').multiplyScalar(.6), FOE_NIGHT = GFX.lin('#ff3a22').multiplyScalar(1.3), HERO_DAY = GFX.lin('#eaffff').multiplyScalar(1.25), HERO_MENU = GFX.lin('#1e0e1a');
+const hFoe = hullM(['#24060c', .6], .0046), hShot = hullM(['#fff3c4', 1.1], .0032), hBad = hullM(['#ff1030', 1.8], .005), hHero = hullM(['#eaffff', 1.25], .0017);
+const FOE_DAY = GFX.lin('#24060c').multiplyScalar(.6), FOE_NIGHT = GFX.lin('#ff3a22').multiplyScalar(1.3), HERO_DAY = GFX.lin('#fff0d8').multiplyScalar(.8), HERO_MENU = GFX.lin('#1e0e1a');
 const outline = (P, m) => { const o = P.o = new THREE.InstancedMesh(smoothN(P.m.geometry), m, P.cap); o.instanceMatrix = P.m.instanceMatrix; o.frustumCulled = false; o.layers.set(1); o.count = 0; scene.add(o); };
-const matE = GFX.pbr({ key: 'e', bump: .04, scale: .55, rough: .6, glow: .13, rim: [1, .5, .3] }), matS = GFX.pbr({ key: 's', bump: .02, scale: .55, rough: .4, glow: .55, rim: [1, .9, .6] });
-for (const k in FOE_GEO) FOE_GEO[k].forEach((g, i) => outline(pools[k + i] = new Pool(g, 130, matE), hFoe));
-const hBoss = hullM(['#24060c', .6], .0046), matB = [0, 1, 2, 3, 4].map(i => GFX.pbr({ key: 'b' + i, bump: .035, scale: .5, rough: .62, glow: .14, rim: [1, .5, .3] })); hBoss.uniforms.c = hFoe.uniforms.c; BOSS.init(scene, matB, hBoss, smoothN);
+const matE = GFX.pbr({ key: 'e', bump: .03, scale: .9, rough: .72, glow: .02, rim: [1, .62, .4], life: 1 }), matS = GFX.pbr({ key: 's', bump: .02, scale: .55, rough: .4, glow: .55, rim: [1, .9, .6] });
+/* monstri: viena āda katram, 0 tuvumam un 1 tālumam; katram eksemplāram sava kustība (an) */
+class Pack extends Pool {
+  constructor(g, n) { super(g, n, matE); this.an = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('an', this.an); this.m.customDepthMaterial = GFX.deep; }
+  life(ph, w, at, hit) { if (this.n < this.cap) this.an.setXYZW(this.n, ph, w, at, hit); return this; }
+  end() { if (this.n) { this.an.updateRange.count = this.n * 4; this.an.needsUpdate = true; } super.end(); }
+}
+for (const k in SKINS) if (k[0] !== '@') for (const i of [0, 1]) pools[k + i] = new Pack(GFX.skin(k, i), 130);
+const hBoss = hullM(['#24060c', .6], .0012), matB = [0, 1, 2, 3, 4].map(i => GFX.pbr({ key: 'b' + i, bump: .035, scale: .7, rough: .7, glow: .02, rim: [1, .6, .4] })); hBoss.uniforms.c = hFoe.uniforms.c; BOSS.init(scene, matB, hBoss, smoothN);
 const SHOT = ['missile', 'fireball', 'frost', 'skull', 'bat', 'potion', 'pike', 'hammer', 'scythe', 'pea', 'needle', 'cone', 'cheese', 'nut', 'bee', 'bones', 'spore', 'arrow', 'fist', 'jav'];
 for (const k in TINY_GEO) pools[k + '_'] = new Pool(TINY_GEO[k], { gem: 260, bit: 240, pot: 130, stem: 130, bloom: 130, spore: 120, needle: 120, pea: 130 }[k] || 60, { gem: matGem, coin: matGold, dia: matGem, net: matS, heart: matS, magnet: matS }[k] || (SHOT.includes(k) ? matS : matI)); for (const k of SHOT) outline(pools[k + '_'], k === 'spore' ? hBad : hShot);
 pools.tail = new Pool(new THREE.CylinderGeometry(0, 1, 1, 6, 1, true).translate(0, .5, 0).rotateX(-PI / 2), 160, glow(.5, '#fff', 1, 1.6));
@@ -168,8 +174,15 @@ function near(x, z, f) { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b+
 const FIRE = { x: -3.4, z: -2.6 }; // sākuma ugunskurs: tas pats izvēlnē un spēlē
 const hero = new THREE.Group(); scene.add(hero); let body, footL, footR, man = null;
 const cast = hero => { const l = []; hero.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; l.push(o); } }); for (const o of l) { const h = new THREE.Mesh(smoothN(o.geometry), hHero); h.layers.set(1); o.add(h); } };
+/* varoņa krāsas: rievas un salaidumi tumšāki (cik daudz virsmas ir priekšā normālei), tonis dabiskāks */
+function weather(g) {
+  if (g.aged) return; g.aged = 1; const a = g.attributes.position, n = g.attributes.normal, c = g.attributes.color, l = g.attributes.glow, C = .05, m = new Map(), key = (x, y, z) => (floor(x / C) + 512) * 1048576 + (floor(y / C) + 512) * 1024 + floor(z / C) + 512;
+  for (let i = 0; i < a.count; i++) { const k = key(a.getX(i), a.getY(i), a.getZ(i)); m.set(k, 1); }
+  for (let i = 0; i < a.count; i++) { if (l && l.getX(i) > .1) continue; const x = a.getX(i), y = a.getY(i), z = a.getZ(i), u = n.getX(i), v = n.getY(i), w = n.getZ(i), L = hypot(u, v, w) || 1; let o = 0; for (let q = 1; q < 5; q++) { const d = (.045 + q * .042) / L; if (m.has(key(x + u * d, y + v * d, z + w * d))) o += .3 - q * .045; }
+    const k = max(.38, 1 - o) * (1 - v / L * .06) * (.93 + .1 * sin(x * 23 + y * 17) * sin(z * 21 - y * 13)), R0 = c.getX(i), G0 = c.getY(i), B0 = c.getZ(i), e = R0 * .3 + G0 * .5 + B0 * .2, s = .74; c.setXYZ(i, (e + (R0 - e) * s) * k, (e + (G0 - e) * s) * k * (1 - o * .06), (e + (B0 - e) * s) * k * (1 - o * .1)); }
+}
 function person(i, hero) {
-  hero.clear(); const h = HUMAN[HEROES[i].id], M3 = g => new THREE.Mesh(g, mat), leg = x => { const t = M3(h.thigh), k = M3(h.shin); k.position.y = -.49; t.add(k); t.knee = k; t.position.set(x, HIP, 0); return t; };
+  hero.clear(); const h = HUMAN[HEROES[i].id], M3 = g => (weather(g), new THREE.Mesh(g, mat)), leg = x => { const t = M3(h.thigh), k = M3(h.shin); k.position.y = -.49; t.add(k); t.knee = k; t.position.set(x, HIP, 0); return t; };
   const body = M3(h.body), aL = M3(h.armL), aR = M3(h.armR); aL.position.set(-.36, .67, 0); aR.position.set(.36, .67, 0); body.add(aL, aR);
   const footL = leg(-.14), footR = leg(.14); hero.add(body, footL, footR); cast(hero); return { body, footL, footR, man: { aL, aR } };
 }
@@ -385,7 +398,7 @@ function kill(e) {
   const ech = CO.echo; CO.echo = 0; kill_(e); CO.echo = ech;
 }
 function kill_(e) {
-  if (CO.host) CO.ev(['k', e.id]); e.dead = true; G.kills++; count('kills'); if (e.el) count('el'); sfx(FOES[e.k].a, .09); sfx('kill', .06); if (e.sh && --e.sh.left === 0) { CO.ev(['a']); arenaWon(); } if (e.boss && BOSS.has(e.k)) { G.fx.push({ k: 'fall', e, t: 0, d: 1.5 }); e.an = null; e.ly = 0; for (const h of G.haz) if (!G.foes.some(o => o.boss && !o.dead)) h.t = 1e3; } else G.fx.push({ k: 'dead', q: e.k + '0', x: e.x, z: e.z, s: e.s, a: e.face || 0, t: 0, d: e.boss ? .9 : e.mini ? .6 : .3, vx: e.kx * .4, vz: e.kz * .4 }); G.stop = max(G.stop || 0, e.boss ? .5 : e.mini ? .25 : e.el ? .07 : 0); burst(e.x, e.y + .6 * e.s, e.z, e.boss ? 40 : e.mini ? 28 : 6, FOES[e.k].c);
+  if (CO.host) CO.ev(['k', e.id]); e.dead = true; G.kills++; count('kills'); if (e.el) count('el'); sfx(FOES[e.k].a, .09); sfx('kill', .06); if (e.sh && --e.sh.left === 0) { CO.ev(['a']); arenaWon(); } if (e.boss && BOSS.has(e.k)) { G.fx.push({ k: 'fall', e, t: 0, d: 1.5 }); e.an = null; e.ly = 0; for (const h of G.haz) if (!G.foes.some(o => o.boss && !o.dead)) h.t = 1e3; } else G.fx.push({ k: 'dead', q: e.k + '0', x: e.x, z: e.z, s: e.s, a: e.face || 0, t: 0, ph: e.a, d: e.boss || e.mini ? 1.3 : .85, vx: e.kx * .4, vz: e.kz * .4 }); G.stop = max(G.stop || 0, e.boss ? .5 : e.mini ? .25 : e.el ? .07 : 0); burst(e.x, e.y + .6 * e.s, e.z, e.boss ? 40 : e.mini ? 28 : 6, FOES[e.k].c);
   if (FOES[e.k].bomb) { boomAt(e.x, e.z, 3, 0, [.9, .8, .6]); }
   drop('gem', e.x, e.z, e.boss ? 40 : e.mini ? 14 + G.t / 10 | 0 : e.xp);
   if (random() < .2 || e.el) drop('coin', e.x + .5, e.z, e.el ? 12 : 1 + floor(G.t / 120)); if (random() < .006 * (1 + S.luck)) drop('heart', e.x, e.z + .5, 25); if (random() < .011 * S.pdrop * (1 + S.luck * .4) || e.el && random() < .3) powDrop(e.x - .5, e.z);
@@ -856,12 +869,12 @@ function draw(dt) {
     body.scale.set(1 + p.sq * .5, 1 - p.sq, 1 + p.sq * .5); q.ring.put(p.x, H(p.x, p.z) + .14, p.z, 0, .95, 1, .95, 0, 0, .75, .95, 1); G.bl = max(0, (G.bl || 0) - dt); hero.visible = !(mode === 'cine' && (cine.end ? cine.i < 1 : cine.i < 5)) && !(G.bl > 0 && floor(G.t * 16) % 2); sh(p.x, p.z, .75);
     eyeV.w = Math.tan(cam.fov * PI / 360) * cam.aspect * 1.08; { const a = look.x - cam.position.x, b = look.z - cam.position.z, l = hypot(a, b) || 1; eyeV.x = a / l; eyeV.z = b / l; }
     const vis = G.foes, dist2 = e => (e.x - cam.position.x) ** 2 + (e.z - cam.position.z) ** 2;
-    for (let pass = 0; pass < 2; pass++) { if (pass) for (const k in FOE_GEO) { q[k + 0].far = q[k + 0].n; q[k + 1].far = q[k + 1].n; }
+    for (let pass = 0; pass < 2; pass++) {
     for (const e of vis) {
       if (e.boss && BOSS.has(e.k)) { if (pass) { rigs.push(e); sh(e.x, e.z, e.r * 1.2 / (1 + (e.ly || 0) * .1)); q.ring.put(e.x, H(e.x, e.z) + .2, e.z, 0, e.r + .8, 1, e.r + .8, 0, 0, 1, e.rage ? .1 : .3, .2); if (e.rage && random() < dt * 14) sparks2(e); } continue; }
-      const big = e.boss || e.mini, d2 = dist2(e); if ((d2 < 900 || !!big) === !!pass) continue; if (!big && !seen(e.x, e.z, 5)) continue;
-      const j = FOES[e.k].fly ? .75 + sin(e.a * .22 + e.x * .1) * .3 : FOES[e.k].hop ? abs(sin(e.a * (FOES[e.k].hop > 1 ? .4 : .8))) * FOES[e.k].hop : abs(sin(e.a)) * .13, sw = FOES[e.k].bomb && e.st ? 1 + e.st * .8 : 1, s = e.s * sw, fl = e.fl > 0 ? 1.7 : 1, ice = e.sl > 0, st = e.stone > G.t;
-      q[e.k + (floor(e.a * .55) & 1)].put(e.x, e.y + j * e.s, e.z, e.face || 0, s, s * (1 + sin(e.a * 2) * .05), s, (e.boss || e.mini) && e.st > 0 ? (e.st > .75 ? -.25 : .4) : 0, sin(e.a) * .1, (st ? .8 : ice ? .55 : e.fu ? e.fu > 10 ? 1.7 : 1.9 : e.el ? 1.5 : 1) * fl, (st ? .82 : ice ? .85 : e.fu ? e.fu > 10 ? .5 : .95 : e.el ? 1.25 : 1) * fl, (st ? .8 : ice ? 1.6 : e.fu ? e.fu > 10 ? 2.2 : .35 : e.el ? .6 : 1) * fl); sh(e.x, e.z, e.r * 1.05);
+      const big = e.boss || e.mini, d2 = dist2(e); if ((d2 < 900 || !!big) === !!pass) continue; if (!big && !seen(e.x, e.z, 5)) continue; gait(e, dt);
+      const j = FOES[e.k].fly ? .75 + sin(e.a * .22 + e.x * .1) * .3 : FOES[e.k].hop ? abs(sin(e.a * (FOES[e.k].hop > 1 ? .4 : .8))) * FOES[e.k].hop : 0, sw = FOES[e.k].bomb && e.st ? 1 + e.st * .8 : 1, s = e.s * sw, fl = e.fl > 0 ? 1.7 : 1, ice = e.sl > 0, st = e.stone > G.t;
+      q[e.k + pass].life(e.a * 2.2, e.wk, (e.boss || e.mini || FOES[e.k].bomb) && e.st > 0 ? (e.st > .75 ? -.6 : .8) : e.ru > 0 ? (e.ru > .7 ? -.6 : .7) : e.bite, max(0, e.fl) * 8).put(e.x, e.y + j * e.s, e.z, e.fd, s, s, s, e.tx, e.tz, (st ? .8 : ice ? .55 : e.fu ? e.fu > 10 ? 1.7 : 1.9 : e.el ? 1.5 : 1) * fl, (st ? .82 : ice ? .85 : e.fu ? e.fu > 10 ? .5 : .95 : e.el ? 1.25 : 1) * fl, (st ? .8 : ice ? 1.6 : e.fu ? e.fu > 10 ? 2.2 : .35 : e.el ? .6 : 1) * fl); sh(e.x, e.z, e.r * 1.05);
       if (e.fu) q.ring.put(e.x, H(e.x, e.z) + .15, e.z, 0, e.r + .4, 1, e.r + .4, 0, 0, ...(e.fu > 10 ? [.8, .2, 1] : [1, .5, .1])); if (e.el || big) q.ring.put(e.x, H(e.x, e.z) + .15, e.z, 0, e.r + .5, 1, e.r + .5, 0, 0, 1, e.boss ? .2 : .75, e.boss ? .3 : .2); if (e.mini) q.crown.put(e.x, e.y + (j + (TALL[e.k] || 1.95)) * e.s + .25 + sin(clock * 3) * .1, e.z, clock * 1.5, 1.7);
     } }
     for (const s of G.shots) { if (s.k === 'cheese') { const cr = min(2, s.r * .95); q.cheese_.put(s.x, s.y + 1, s.z, clock * 17, cr, cr, cr, .12); } else if (s.k === 'pike') { q.pike_.put(s.x, s.y + .5, s.z, atan2(s.vx, s.vz), 1.3, 1.3, 1.3, clock * 9); q.flame.put(s.x - s.vx * .05, s.y + .4, s.z - s.vz * .05, atan2(s.vx, s.vz), .75, .95, .75, -1.5); } else if (s.k === 'nut') q.nut_.put(s.x, s.y, s.z, atan2(s.vx, s.vz) + 1.571, 1.35, 1.35, 1.35, 0, clock * -20); else if (s.k === 'hammer') q.hammer_.put(s.x, s.y + .8, s.z, .6, 1.5, 1.5, 1.5, 0, s.t * 9); else if (s.k === 'scythe') q.scythe_.put(s.x, s.y, s.z, -s.t * 15, s.r * .95); else if (s.k === 'net') q.net_.put(s.x, s.y, s.z, s.t * 6, s.ar * (.35 + (.6 - s.t)), 1); else if (s.k === 'bat') q.bat_.put(s.x, s.y + sin(s.t * 9) * .15, s.z, atan2(s.vx, s.vz), 1.5 * (.45 + abs(sin(s.t * 13)) * .55), 1.5, 1.5); else if (s.k === 'fireball' && s.big) q.fireball_.put(s.x, s.y, s.z, atan2(s.vx, s.vz), 2.4, 2.4, 2.4, 1.3); else if (s.k === 'fireball' || s.k === 'frost' || s.k === 'skull') q[s.k + '_'].put(s.x, s.y, s.z, atan2(s.vx, s.vz), s.k === 'fireball' ? 1.6 : max(1.45, s.r * 1.4)); else if (s.k === 'needle' || s.k === 'arrow' || s.k === 'jav') q[s.k + '_'].put(s.x, s.y, s.z, atan2(s.vx, s.vz), max(1.25, S.area * 1.25)); else if (s.k === 'fist') q.fist_.put(s.x, s.y + .1, s.z, atan2(s.vx, s.vz), s.r * .85 * min(1, s.t * 9)); else { const z = 1.6; q[s.k + '_'].put(s.x, s.y, s.z, s.t * 9, z, z, z, s.t * 11); }
@@ -880,7 +893,7 @@ function draw(dt) {
     for (const f of G.fx) {
       const t = f.t / f.d;
       if (f.k === 'boom') { const r = f.r * sqrt(t), k = 1 - t; q.ball.put(f.x, f.y + .5, f.z, 0, r * .8, undefined, undefined, 0, 0, f.c[0] * k, f.c[1] * k, f.c[2] * k); q.ring.put(f.x, f.y + .3, f.z, 0, r, 1, r, 0, 0, ...f.c); }
-      if (f.k === 'dead') { const sq = 1 - t * t, X1 = f.x + f.vx * f.t, Z1 = f.z + f.vz * f.t; q[f.q].put(X1, H(X1, Z1), Z1, f.a, f.s * (1 + t * .55), f.s * max(.04, sq), f.s * (1 + t * .55), 0, 0, 1 + sq * .5, 1 + sq * .5, 1 + sq * .5); }
+      if (f.k === 'dead') { const v = (1 - exp(-5 * f.t)) / 5, X1 = f.x + f.vx * v * 2.4, Z1 = f.z + f.vz * v * 2.4, u = min(1, f.t / .38), dn = u * u * (1.12 - .12 * u), sink = max(0, t - .62) / .38, w = f.t < .08 ? 1.5 : 1; q[f.q].life(f.ph * 2.2, 0, 0, .8 * (1 - u)).put(X1, H(X1, Z1) + .16 * dn * f.s - sink * .75 * f.s, Z1, f.a, f.s, f.s, f.s, -1.5 * dn, f.x % 1 * .5 * dn, w, w, w); }
       if (f.k === 'mate') { const u = f.t / f.d, c = PCOL[f.c || 0], v = parseInt(c.slice(1), 16); q.ball.put(f.x + (f.e.x - f.x) * u, f.y + (f.e.y + 1 - f.y) * u + sin(u * PI) * .5, f.z + (f.e.z - f.z) * u, 0, .2, undefined, undefined, 0, 0, (v >> 16) / 160, (v >> 8 & 255) / 160, (v & 255) / 160); }
       if (f.k === 'fall') { f.e.gone = f.t; rigs.push(f.e); if (random() < dt * 40) burst(f.e.x + rnd(-2, 2), f.e.y + rnd(0, 3), f.e.z + rnd(-2, 2), 2, FOES[f.e.k].c); }
       if (f.k === 'arc') q.arc.put(p.x, p.y + .9, p.z, PI / 2 - f.a, f.r * (.7 + t * .35), 1, f.r * (.7 + t * .35), 0, 0, 1, 1, .9);
@@ -929,6 +942,13 @@ function draw(dt) {
 /* vai vieta ir redzes laukā (ar rezervi ēnām) */
 const eyeV = { x: 0, z: 1, w: 1 };
 function seen(x, z, m = 6) { const dx = x - cam.position.x, dz = z - cam.position.z, f = dx * eyeV.x + dz * eyeV.z, s = abs(dx * eyeV.z - dz * eyeV.x); return f > -m && f < 95 && s < max(0, f) * eyeV.w + m; }
+/* kustības sīkumi, kas neietekmē spēli: plūstoša pagriešanās, solis pēc īstā ātruma, kodiens tuvumā, sasvēršanās slīpumā */
+function gait(e, dt) {
+  const k = dt || 1e-4; if (e.fd === undefined) { e.fd = e.face || 0; e.wk = 1; e.bite = 0; e.ox = e.x; e.oz = e.z; e.tx = e.tz = 0; }
+  const q = atan2(sin((e.face || 0) - e.fd), cos((e.face || 0) - e.fd)); e.fd += q * min(1, k * 10); const v = hypot(e.x - e.ox, e.z - e.oz) / k; e.ox = e.x; e.oz = e.z; const fly = FOES[e.k].fly; e.wk += ((fly ? 1 : min(1, v / 1.6)) - e.wk) * min(1, k * 8);
+  const d = hypot(p.x - e.x, p.z - e.z), n = d < e.r + 1.5 && !G.down; e.bt = n || e.bt > 0 ? ((e.bt || 0) + k * 1.9) % 1 : 0; if (!n && e.bt < .1) e.bt = 0; const t = e.bt; e.bite = t < .4 ? -.55 * sin(t / .4 * PI / 2) : t < .55 ? -.55 + 1.55 * (t - .4) / .15 : 1 - (t - .55) / .45; if (!t) e.bite = 0;
+  const sx = fly ? 0 : H(e.x + sin(e.fd) * .5, e.z + cos(e.fd) * .5) - H(e.x - sin(e.fd) * .5, e.z - cos(e.fd) * .5); e.tx += (clamp(-sx * .55, -.45, .45) - e.tx) * min(1, k * 7); e.tz += (clamp(-q * .5, -.25, .25) - e.tz) * min(1, k * 7);
+}
 const TALL = { boar: 1.35, lion: 1.75, satyr: 2, treant: 2.75, storm: 1.8, sphinx: 1.9, titan: 2.3, hellbat: 1.9, magma: 2.2, goblin: 1.6, imp: 1.7, archer: 2, ghoul: 1.65, statue: 1.8, cupid: 1.75 };
 const TAIL = { nut: [.8, .9, 1, .2, 1.4], missile: [.75, .35, 1, .26, 2.2], fireball: [1, .4, .1, .4, 2.4], frost: [.4, .85, 1, .2, 1.8], skull: [.5, 1, .35, .36, 2.2], bat: [1, .15, .3, .2, 1.4], needle: [.5, 1, .95, .2, 2.4], jav: [1, .9, .3, .3, 3.2], arrow: [1, .95, .7, .13, 2.2], fist: [.5, 1, .6, .5, 1.8], pea: [.45, .8, 1, .2, 1.9] };
 let sparks = [], spin = 0, menuT = 0, intro = 0, mb = 1.25; const mPos = new V3(), mLook = new V3(), focus = new V3(), hpos = new V3(), look = new V3(), pv = new V3();

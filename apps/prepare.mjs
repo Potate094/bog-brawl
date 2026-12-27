@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url)), game = join(here, '..'), out = join(here, 'www');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out);
-for (const f of ['game.js', 'data.js', 'models.js', 'maps.js', 'bosses.js', 'gfx.js', 'audio.js', 'i18n.js', 'coop.js', 'three.min.js', 'peerjs.min.js', 'peerjs.LICENSE.txt', 'icon.png', 'world0.jpg', 'world1.jpg', 'world2.jpg']) cpSync(join(game, f), join(out, f));
+for (const f of ['game.js', 'data.js', 'models.js', 'skins.js', 'maps.js', 'bosses.js', 'gfx.js', 'audio.js', 'i18n.js', 'coop.js', 'three.min.js', 'peerjs.min.js', 'peerjs.LICENSE.txt', 'icon.png', 'world0.jpg', 'world1.jpg', 'world2.jpg']) cpSync(join(game, f), join(out, f));
 cpSync(join(game, 'lang'), join(out, 'lang'), { recursive: true });
 cpSync(join(game, 'voice'), join(out, 'voice'), { recursive: true });
 cpSync(join(here, 'fonts'), join(out, 'fonts'), { recursive: true });
