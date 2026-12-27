@@ -206,13 +206,17 @@ const GFX = (() => {
     ground = new THREE.Mesh(geo, groundMat()); ground.receiveShadow = true; scene.add(ground, water = makeWater(), grass = makeGrass(11000), leaves = makeLeaves(50), flies = makeFlies(50)); quality(q);
   }
   const X = new V3().crossVectors(new V3(0, 1, 0), SUN).normalize(), Y = new V3().crossVectors(SUN, X), fo = new V3();
+  // vai punkts var mest ēnu redzamajā ēnu laukumā
+  const shade = (f, x, y, z) => { const a = x - f.x, b = y - f.y, c = z - f.z, d = a * SUN.x + b * SUN.y + c * SUN.z; return Math.abs(a * X.x + b * X.y + c * X.z) < 43 && Math.abs(a * Y.x + b * Y.y + c * Y.z) < 43 && d > -79 && d < 88; };
+  // atspīdumu zīmē tikai uz Zemes un tikai tad, ja priekšā tiešām ir ūdens
+  let was = false, pool = true; const wet = (cam, f) => { if (U.uW.value) return false; if (frame % 12 !== 1) return pool; const a = f.x - cam.position.x, b = f.z - cam.position.z, l = Math.hypot(a, b) || 1, u = a / l, v = b / l; for (let d = 0; d < 80; d += 5) for (let s = -d * 1.1 - 8; s <= d * 1.1 + 8; s += 5) { const i = Math.round((cam.position.x + u * d - v * s + SPAN / 2) / SPAN * (N - 1)), j = Math.round((cam.position.z + v * d + u * s + SPAN / 2) / SPAN * (N - 1)); if (i < 0 || j < 0 || i >= N || j >= N || mapData[(j * N + i) * 4 + 3] < WL) return pool = true; } return pool = false; };
   // f: skata centrs, p: varonis, fire: {x,y,z,i} spilgtākā uguns, hurt: 0..1
   function render(cam, t, f, p, fire, hurt) {
     frame++; gl.info.reset(); U.uT.value = t; U.uP.value.copy(p); U.uF.value.copy(f);
     const s = 68 / sun.shadow.mapSize.x, a = Math.round(f.dot(X) / s) * s, b = Math.round(f.dot(Y) / s) * s; fo.copy(X).multiplyScalar(a).addScaledVector(Y, b).addScaledVector(SUN, f.dot(SUN)); sun.target.position.copy(fo); sun.position.copy(fo).addScaledVector(SUN, 80);
     spot.intensity = fire ? fire.i : 0; if (fire) spot.position.set(fire.x, fire.y, fire.z);
     sky.position.copy(cam.position); cam.updateMatrixWorld(); gl.shadowMap.needsUpdate = true;
-    const refl = q > 0 && T.ref; U.uRon.value = refl ? 1 : 0; if (refl && (q > 1 || frame % 2)) mirror(cam); U.uRef.value = refl ? T.ref.texture : null;
+    const refl = q > 0 && T.ref && wet(cam, f); U.uRon.value = refl ? 1 : 0; if (refl && (frame % 2 || !was)) mirror(cam); was = refl; U.uRef.value = refl ? T.ref.texture : null;
     if (sun.shadow.map) { U.uSh.value = sun.shadow.map.texture; U.uShM.value = sun.shadow.matrix; U.uShOn.value = 1; } else U.uShOn.value = 0;
     gl.setRenderTarget(T.main); gl.clear(); gl.render(scene, cam);
     if (q > 0) { const u = vol.uniforms; u.dT.value = T.main.depthTexture; u.inv.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).invert(); u.cp.value.copy(cam.position); u.pr.value.set(cam.near, cam.far, cam.projectionMatrix.elements[0] * .5, cam.projectionMatrix.elements[5] * .5); u.steps.value = q > 1 ? 16 : 9; run(vol, T.vol); }
@@ -221,5 +225,5 @@ const GFX = (() => {
     const c = comp.uniforms; c.t.value = T.main.texture; c.bl.value = src.texture; c.vo.value = T.vol.texture; c.vp.value.set(1 / T.vol.width, 1 / T.vol.height); c.on.value.set(1, q > 0 ? 1 : 0); c.hurt.value = hurt; run(comp, T.ldr);
     fxaa.uniforms.t.value = T.ldr.texture; fxaa.uniforms.px.value.set(1 / T.ldr.width, 1 / T.ldr.height); run(fxaa, null);
   }
-  return { retro: v => { fxaa.uniforms.uR.value = v ? 1 : 0; }, WL, lin, mood, get night() { return U.uN.value; }, pbr, init, terrain, size, quality, render, get q() { return q; }, info: () => gl.info };
+  return { retro: v => { fxaa.uniforms.uR.value = v ? 1 : 0; }, WL, lin, mood, get night() { return U.uN.value; }, pbr, init, terrain, size, quality, render, shade, get q() { return q; }, info: () => gl.info };
 })();

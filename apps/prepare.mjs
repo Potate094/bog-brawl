@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url)), game = join(here, '..'), out = join(here, 'www');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out);
-for (const f of ['game.js', 'data.js', 'models.js', 'gfx.js', 'audio.js', 'three.min.js', 'world0.jpg', 'world1.jpg', 'world2.jpg']) cpSync(join(game, f), join(out, f));
+for (const f of ['game.js', 'data.js', 'models.js', 'gfx.js', 'audio.js', 'three.min.js', 'icon.png', 'world0.jpg', 'world1.jpg', 'world2.jpg']) cpSync(join(game, f), join(out, f));
 cpSync(join(here, 'fonts'), join(out, 'fonts'), { recursive: true });
 
 const page = readFileSync(join(game, 'index.html'), 'utf8'), link = /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^>]*>/;

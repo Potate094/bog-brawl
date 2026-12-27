@@ -1,6 +1,7 @@
 {
 const $ = id => document.getElementById(id), { sin, cos, PI, hypot, min, max, random, floor, atan2, sqrt, exp, abs, ceil } = Math;
 const rnd = (a, b) => a + random() * (b - a), pick = a => a[floor(random() * a.length)], clamp = (v, a, b) => min(b, max(a, v));
+const PC = !matchMedia('(pointer:coarse)').matches, DESK = /Electron/.test(navigator.userAgent); // dators; datora lietotne
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const R = 105;                                   // pasaules rādiuss
 
@@ -117,26 +118,21 @@ pools.flame = new Pool(WORLD_GEO.flame, 190, new THREE.MeshBasicMaterial({ verte
 const cells = new Map(), key = (x, z) => floor((x + 200) / 6) * 1000 + floor((z + 200) / 6);
 let flora = [];
 function plantAll() {
-  for (const m of flora) { scene.remove(m); m.dispose(); } flora = []; cells.clear(); let seed = 7 + WD * 13; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  // koki sagrupēti pa laukuma daļām: neredzamās daļas telefons nezīmē
+  for (const f of flora) { scene.remove(f.mesh); f.mesh.dispose(); } flora = []; cells.clear(); let seed = 7 + WD * 13; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  // katram augam sava matrica; plants() katru kadru bufera sākumā saliek tikai redzamos
+  const field = (kind, n, shadow) => { const mesh = new THREE.InstancedMesh(WORLD_GEO[kind], matT, n), f = { mesh, l: [], shadow }; mesh.frustumCulled = false; mesh.castShadow = shadow; mesh.receiveShadow = true; scene.add(mesh); flora.push(f); return f; };
   const add = (kind, n, sc, rad) => {
-    const G9 = new Map(), geo = WORLD_GEO[kind];
+    const f = field(kind, n, true);
     for (let i = 0; i < n; i++) {
       let x, z; do { const a = r() * PI * 2, d = sqrt(r()) * (R - 3); x = cos(a) * d; z = sin(a) * d; } while (hypot(x, z) < 13 || path(x, z) < 4.6 || kind !== 'rock' && H(x, z) < GFX.WL + .3);
-      const s = sc[0] + r() * (sc[1] - sc[0]), t = { x, z, s, ry: r() * 6, r: rad * s, tall: kind !== 'rock' }, k = floor((x + R) / 53) + ',' + floor((z + R) / 53); G9.has(k) ? G9.get(k).push(t) : G9.set(k, [t]);
-    }
-    for (const l of G9.values()) {
-      const q = new THREE.BufferGeometry(); q.index = geo.index; for (const a in geo.attributes) q.setAttribute(a, geo.attributes[a]);
-      const cx = l.reduce((a, t) => a + t.x, 0) / l.length, cz = l.reduce((a, t) => a + t.z, 0) / l.length; q.boundingSphere = new THREE.Sphere(new V3(cx, 5, cz), max(...l.map(t => hypot(t.x - cx, t.z - cz))) + 12);
-      const mesh = new THREE.InstancedMesh(q, matT, l.length); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); flora.push(mesh);
-      l.forEach((t, i) => { t.mesh = mesh; t.i = i; setTree(t); const c = key(t.x, t.z); cells.has(c) ? cells.get(c).push(t) : cells.set(c, [t]); });
+      const s = sc[0] + r() * (sc[1] - sc[0]), t = { x, z, s, ry: r() * 6, r: rad * s, tall: kind !== 'rock', mesh: f.mesh, m: new Float32Array(16) }; f.l.push(t); setTree(t); const c = key(x, z); cells.has(c) ? cells.get(c).push(t) : cells.set(c, [t]);
     }
   };
   // sīkie augi bez sadursmēm; ok(h) nosaka, kādā augstumā aug
   const deco = (kind, n, sc, ok, y0, shadow) => {
-    const mesh = new THREE.InstancedMesh(WORLD_GEO[kind], matT, n); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.castShadow = shadow; if (kind !== 'reed') mesh.layers.set(1); scene.add(mesh); flora.push(mesh); let cx = 0, cz = 0, left = 0;
+    const f = field(kind, n, shadow); if (kind !== 'reed') f.mesh.layers.set(1); let cx = 0, cz = 0, left = 0;
     for (let i = 0; i < n; i++) { let x, z, g = 0; do { if (left-- <= 0 || g > 6) { const a = r() * PI * 2, d = sqrt(r()) * (R - 2); cx = cos(a) * d; cz = sin(a) * d; left = 5 + r() * 9; g = 0; } g++; x = cx + (r() - .5) * 7; z = cz + (r() - .5) * 7; } while (!ok(H(x, z)) || path(x, z) < 3.2 || hypot(x, z) < 6 || hypot(x, z) > R);
-      const s = sc[0] + r() * (sc[1] - sc[0]); D.position.set(x, y0 === undefined ? H(x, z) - .04 : y0 + r() * .015, z); D.rotation.set(0, r() * 6.28, 0); D.scale.setScalar(s); D.updateMatrix(); mesh.setMatrixAt(i, D.matrix); }
+      const s = sc[0] + r() * (sc[1] - sc[0]); D.position.set(x, y0 === undefined ? H(x, z) - .04 : y0 + r() * .015, z); D.rotation.set(0, r() * 6.28, 0); D.scale.setScalar(s); D.updateMatrix(); f.l.push({ x, z, s, m: new Float32Array(D.matrix.elements) }); }
   };
 if (WD === 0) {
     deco('fern', 90, [.7, 1.4], h => h > GFX.WL + .5, undefined, true); deco('heather', 100, [.7, 1.3], h => h > 0, undefined, false); deco('reed', 130, [.8, 1.35], h => h > GFX.WL - .5 && h < GFX.WL + .15, undefined, false); deco('lily', 50, [.8, 1.6], h => h < GFX.WL - .4, GFX.WL + .03, false);
@@ -146,7 +142,16 @@ if (WD === 0) {
 }
 plantAll();
 function setWorld(w) { if (w === WD) return; WD = w; land(); plantAll(); LAND = chart(); }
-function setTree(t) { D.position.set(t.x, H(t.x, t.z) - .15, t.z); D.rotation.set(0, t.ry, 0); D.scale.set(t.s, t.s, t.s); D.updateMatrix(); t.mesh.setMatrixAt(t.i, D.matrix); t.mesh.instanceMatrix.needsUpdate = true; }
+function setTree(t) { D.position.set(t.x, H(t.x, t.z) - .15, t.z); D.rotation.set(0, t.ry, 0); D.scale.set(t.s, t.s, t.s); D.updateMatrix(); t.m.set(D.matrix.elements); }
+const eyeM = new THREE.Matrix4(), eyeF = new THREE.Frustum();
+function plants() { // tikai sānu un tuvā plakne: ūdens spogulī redz arī to, kas ir virs ekrāna malas
+  cam.updateMatrixWorld(); eyeF.setFromProjectionMatrix(eyeM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const [a, b, , , , c] = eyeF.planes, e = cam.position;
+  for (const f of flora) {
+    const u = f.mesh.instanceMatrix, o = u.array, far = f.shadow ? 155 : 100; let n = 0;
+    for (const t of f.l) { const y = t.m[13] + 3, r = -9 * t.s, on = q => q.normal.x * t.x + q.normal.y * y + q.normal.z * t.z + q.constant > r; if (hypot(t.x - e.x, t.z - e.z) < far && on(a) && on(b) && on(c) || f.shadow && GFX.shade(focus, t.x, y, t.z)) o.set(t.m, n++ * 16); }
+    f.mesh.count = n; f.mesh.visible = n > 0; u.updateRange.count = n * 16; u.needsUpdate = true;
+  }
+}
 function near(x, z, f) { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const l = cells.get(key(x + a * 6, z + b * 6)); if (l) for (const t of l) f(t); } }
 
 /* varonis */
@@ -176,7 +181,7 @@ function pose(st, a, k, dt) {
 }
 
 /* ---------- stāvoklis ---------- */
-let W = 1, HH = 1, turned = false; // spēles laukuma izmērs; turned: telefons stāvus, saturs pagriezts sāniski
+let W = 1, HH = 1, Z = 1, turned = false; // spēles laukuma izmērs; turned: telefons stāvus, saturs pagriezts sāniski
 let mode = 'menu', G, S, yaw = 0, pitch = .5, shake = 0, clock = 0;
 const p = { x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, dir: 0, ground: true, jumps: 0, slide: false, sq: 0 }, inp = { x: 0, y: 0, slide: false, jump: 0 };
 function reset(demo) {
@@ -209,7 +214,7 @@ function smash(o) {
 const note = (o, t, c) => G.nums.push({ x: o.x, y: o.y + 1.4, z: o.z, t: -.5, v: t, col: c });
 /* spēks, kas izkrita no monstra */
 function boost(k, x, z) {
-  const P = POWS[k], m = S.pmul; count('pow'); sfx('pow'); say(`${P.n}: ${P.d}`); burst(p.x, p.y + 1, p.z, 14, P.c); G.fx.push({ k: 'boom', x: p.x, y: p.y, z: p.z, r: 4, t: 0, d: .4, c: P.c }); if (P.t) G.buf[k] = P.t * m * S.dur;
+  const P = POWS[k], m = S.pmul; count('pow'); sfx('pow'); say(PC ? `${P.n}: ${P.d}` : P.n); burst(p.x, p.y + 1, p.z, 14, P.c); G.fx.push({ k: 'boom', x: p.x, y: p.y, z: p.z, r: 4, t: 0, d: .4, c: P.c }); if (P.t) G.buf[k] = P.t * m * S.dur;
   if (k === 'magnet') { count('mag'); for (const q of G.drops) if (q.k !== 'heart' && q.k !== 'pow') q.go = true; } if (k === 'heart') heal(S.hp * .4 * m); if (k === 'safe') G.inv = max(G.inv, P.t * m);
   if (k === 'ice') for (const e of G.foes) e.sl = max(e.sl, (e.boss ? 2 : 6) * m); if (k === 'bomb') { boomAt(p.x, p.z, 13, (55 + G.t * .5) * m, [1, .5, .2]); shake = .6; }
 }
@@ -348,7 +353,7 @@ function strike(e, dmg, r) { G.fx.push({ k: 'bolt', x: e.x, y: e.y, z: e.z, t: 0
 /* varoņa īpašais spēks: palaižas pats, kad tuvu ir pūlis vai boss */
 function auto() { if (G.pw > 0 || G.t < 6) return; let n = 0; for (const e of G.foes) { const q = hypot(e.x - p.x, e.z - p.z); if (q < 11) n += e.boss || e.mini ? 6 : e.el ? 3 : 1; } if (n > 4 || n && G.hp < S.hp * .4) power(); }
 function power() {
-  if (mode !== 'play' || G.pw > 0) return; const id = HEROES[save.hero].id, dmg = 34 + G.t * .32, [name, cd] = POWERS[id]; G.pw = G.pm = cd * (1 - min(.6, S.cool)); count('power'); say(name + '!'); sfx('boom'); shake = max(shake, .4); p.swing = .3; G.inv = max(G.inv, .8);
+  if (mode !== 'play' || G.pw > 0) return; const id = HEROES[save.hero].id, dmg = 34 + G.t * .32, [, cd] = POWERS[id]; G.pw = G.pm = cd * (1 - min(.6, S.cool)); count('power'); sfx('boom'); shake = max(shake, .4); p.swing = .3; G.inv = max(G.inv, .8);
   const all = (r, f) => { for (const e of G.foes) { const dx = e.x - p.x, dz = e.z - p.z, q = hypot(dx, dz) || 1; if (q < r + e.r) f(e, dx / q, dz / q, q); } }, ring = (r, c) => G.fx.push({ k: 'boom', x: p.x, y: p.y, z: p.z, r, t: 0, d: .5, c });
   if (id === 'raider') for (let j = 0; j < 2; j++) for (let i = 0; i < 24; i++) { const a = (i + j * .5) / 24 * PI * 2, v = 30 - j * 8; G.shots.push({ k: 'arrow', x: p.x, y: p.y + 1.1, z: p.z, vx: cos(a) * v, vz: sin(a) * v, vy: 0, dmg: dmg * .9, t: 1.1, r: .8, hit: new Set(), pier: 4 }); }
   if (id === 'ogre') { ring(14, [.5, 1, .55]); ring(8, [1, .9, .6]); all(14, (e, x, z) => { hurt(e, dmg * 1.15, x * 6, z * 6); e.sl = max(e.sl, e.boss ? 1 : 3.5); }); for (let i = 0; i < 16; i++) burst(p.x + cos(i * .39) * 6, p.y + .3, p.z + sin(i * .39) * 6, 2, [.7, .5, .3]); shake = .9; p.pound = .45; }
@@ -581,7 +586,7 @@ function card() {
   on('ok', () => { if (performance.now() - t0 < 300) return; ui.hidden = true; mode = 'play'; G.inv = max(G.inv, 1.2); });
 }
 /* pirmā spēle: seši vienkārši uzdevumi pēc kārtas; pēc tam kartītes, kad kaut ko satiec */
-const STEPS = [['Drag on the left side to run', () => G.ran > 14, 'stick'], ['Drag on the right side to look around', () => G.looked > .5, ''], ['Tap Jump, and once more in the air', () => G.airs > 0, 'jump'], ['Hold Slide while you run', () => G.slid > .5, 'slide'], ['Run into a flower pot', () => G.broke > 0, ''], ['Go to the yellow chest and open it', () => G.opened > 0, '']];
+const STEPS = [[(PC ? 'Press W A S D to run' : 'Drag on the left side to run'), () => G.ran > 14, 'stick'], [(PC ? 'Drag with the mouse to look around' : 'Drag on the right side to look around'), () => G.looked > .5, ''], [(PC ? 'Press Space to jump, and once more in the air' : 'Tap Jump, and once more in the air'), () => G.airs > 0, 'jump'], ['Hold Slide while you run', () => G.slid > .5, 'slide'], ['Run into a flower pot', () => G.broke > 0, ''], ['Go to the yellow chest and open it', () => G.opened > 0, '']];
 function lessons(dt) {
   if (!save.tut.steps) {
     const i = G.st_ = G.st_ || 0; G.ran = (G.ran || 0) + (p.sp || 0) * dt; if (p.slide) G.slid = (G.slid || 0) + dt; if (p.jumps) G.airs = 1; G.stT = (G.stT || 0) + dt;
@@ -693,7 +698,7 @@ function draw(dt) {
   // saulriets → krēsla (2:00–4:00) → nakts (4:30–6:30) → pēc uzvaras rīts
   let md = 0; if (mode === 'cine') md = cine.m; else if (!menu) { md = clamp((G.t - 120) / 120, 0, 1) + clamp((G.t - 270) / 120, 0, 1); if (G.endless && G.dawn === undefined) G.dawn = G.t; if (G.dawn !== undefined) md *= 1 - clamp((G.t - G.dawn) / 60, 0, 1); }
   mb = menu ? .3 : mode === 'cine' ? 0 : max(0, mb - dt * .3); GFX.mood(max(md, mb)); hFoe.uniforms.c.value.lerpColors(FOE_DAY, FOE_NIGHT, menu ? 0 : clamp(GFX.night * 1.4, 0, 1)); if (WD === 2 && !menu) hFoe.uniforms.c.value.set('#ffd9a0'); hHero.uniforms.c.value.copy(menu ? HERO_MENU : HERO_DAY); // no krēslas izvēlnē uz saulainu sākumu
-  GFX.render(cam, clock, focus, hpos, fire, menu ? 0 : clamp(1 - G.hp / S.hp / .3, 0, 1) * .8); overlay();
+  plants(); GFX.render(cam, clock, focus, hpos, fire, menu ? 0 : clamp(1 - G.hp / S.hp / .3, 0, 1) * .8); overlay();
 }
 /* vai vieta ir redzes laukā (ar rezervi ēnām) */
 const eyeV = { x: 0, z: 1, w: 1 };
@@ -708,7 +713,7 @@ function film(end) {
   const l = ['goblin', 'skeleton', 'boar', 'goblin', 'minotaur', 'satyr', 'goblin', 'cyclops', 'gorgon', 'treant', 'goblin', 'stymph']; if (!end) for (let i = 0; i < 60; i++) { const e = spawn(l[i % 12]); e.x = (i % 10 - 4.5) * 2.3 + rnd(-.5, .5); e.z = -16 - floor(i / 10) * 2.6 + rnd(-.5, .5); e.el = false; e.s = min(e.s, 1.1); e.y = H(e.x, e.z); }
   { const o = G.idol, s = sin(o.ry), c = cos(o.ry); for (const l of cells.values()) for (const t of l) { const x = t.x - o.x, z = t.z - o.z, f = x * s + z * c, q = abs(x * c - z * s); if (f > -4 && f < 26 && q < 5 + max(0, f) * .42 || hypot(t.x, t.z + 11) < 11) { t.s = .001; setTree(t); } } } // filmai atbrīvo skatu
   if (SND.on()) return scene_(0); cine.i = 0; // telefons ļauj skaņu tikai pēc pieskāriena
-  show('<div class="tapin"><p>Tap to begin</p><small>Best with sound on</small></div>', 'cine'); ui.onclick = () => { audio(); ui.onclick = null; scene_(0); };
+  show(`<div class="tapin"><p>${PC ? 'Click' : 'Tap'} to begin</p><small>Best with sound on</small></div>`, 'cine'); ui.onclick = () => { audio(); ui.onclick = null; scene_(0); };
 }
 function scene_(i) {
   const L = cine.L; cine.i = i; cine.t = 0; cine.n++; shake = 0; if (i >= L.length) { save.intro = 2; store(); G = null; ui.onclick = null; mode = 'x'; cine.end = 0; plantAll(); menu(); return; }
@@ -762,29 +767,29 @@ let LAND = chart(); function chart() { // kartes attēls no paša reljefa: ūden
 }
 const fx = $('fx'), X = fx.getContext('2d'), M = $('map').getContext('2d'); let tick = 0;
 function overlay() {
-  X.clearRect(0, 0, W, HH); if (mode === 'menu' || mode === 'cine' || !G) return; X.textAlign = 'center'; X.lineJoin = 'round';
-  for (const n of G.nums) { pv.set(n.x, n.y + n.t * 2, n.z).project(cam); if (pv.z > 1) continue; const x = (pv.x + 1) / 2 * W, y = (1 - pv.y) / 2 * HH, s = (n.col ? 19 : n.c ? 25 : 17) * (1 + max(0, .12 - n.t) * 4); X.font = `${s * 1.25}px "New Rocker",serif`; X.globalAlpha = min(1, (.7 - n.t) * 4); X.lineWidth = 4; X.strokeStyle = '#34182b'; X.strokeText(n.v, x, y); X.fillStyle = n.col || (n.c ? '#ffc233' : '#fff'); X.fillText(n.v, x, y); } X.globalAlpha = 1;
+  const W = $('app').clientWidth / Z, HH = $('app').clientHeight / Z; X.setTransform(Z, 0, 0, Z, 0, 0); X.clearRect(0, 0, W, HH); if (mode === 'menu' || mode === 'cine' || !G) return; X.textAlign = 'center'; X.lineJoin = 'round';
+  for (const n of G.nums) { pv.set(n.x, n.y + n.t * 2, n.z).project(cam); if (pv.z > 1) continue; const x = (pv.x + 1) / 2 * W, y = (1 - pv.y) / 2 * HH, s = (n.col ? 19 : n.c ? 25 : 17) * (PC ? 1 : .68) * (1 + max(0, .12 - n.t) * 4); X.font = `${s * 1.25}px "New Rocker",serif`; X.globalAlpha = min(1, (.7 - n.t) * 4); X.lineWidth = 4; X.strokeStyle = '#34182b'; X.strokeText(n.v, x, y); X.fillStyle = n.col || (n.c ? '#ffc233' : '#fff'); X.fillText(n.v, x, y); } X.globalAlpha = 1;
   if (mode === 'play' && G.foes.filter(e => hypot(e.x - p.x, e.z - p.z) < 5).length > 3) { // bulta virs varoņa, kad apkārt pūlis
     pv.set(p.x, p.y + 3.3 + sin(clock * 6) * .12, p.z).project(cam); const x = (pv.x + 1) / 2 * W, y = (1 - pv.y) / 2 * HH; X.beginPath(); X.moveTo(x - 11, y - 10); X.lineTo(x + 11, y - 10); X.lineTo(x, y + 6); X.closePath(); X.lineWidth = 6; X.strokeStyle = '#14100e'; X.stroke(); X.fillStyle = '#8ff4ff'; X.fill();
   }
-  const lab = [];
+  const lab = [], A = PC ? 16 : 13, B = PC ? 21 : 16; // mazie un lielie burti: telefonā tie nedrīkst aizsegt spēli
   const near = G.camps.filter(c => !c.done).sort((a, b) => hypot(a.x - p.x, a.z - p.z) - hypot(b.x - p.x, b.z - p.z))[0];
   const io = G.idol, id = hypot(io.x - p.x, io.z - p.z), al = G.foes.filter(e => e.last && !e.dead).length, IT = [[`Gives an item, then calls ${G.midas ? 1 + G.midas + ' bosses' : 'the big boss'}`, '#ffd24a'], [`${al} boss${al > 1 ? 'es' : ''} left`, '#ff8ad8'], ['Walk in to finish the stage', '#8ff4ff'], ['', '#fff']][ceil(io.st)];
   if (io.st < 3 && (id < 34 && io.st !== 1 || io.st === 2) && !(io.st === 2 && io.t < 3) && G.t > 5) { // statuja: ko tā dara tagad
-    pv.set(io.x, io.y, io.z).project(cam); const beh = pv.z > 1, ph = beh ? -Math.sign(pv.x || 1) : pv.x, t = io.in ? io.st ? 'Entering...' : 'Stay in the circle!' : IT[0]; X.font = '19px "New Rocker",serif'; const w = X.measureText(t).width, x = clamp((ph + 1) / 2 * W, w / 2 + 170, W - w / 2 - 120), y = io.st === 2 && id < 22 ? 100 : io.in || beh ? 158 : clamp((1 - pv.y) / 2 * HH, 158, HH - 100);
-    X.lineWidth = 5; X.strokeStyle = '#14100e'; X.fillStyle = '#fff'; X.strokeText(t, x, y + 4); X.fillText(t, x, y + 4); X.font = '26px "New Rocker",serif'; const nm = 'Statue of Atlas' + (id > 34 ? `, ${floor(id)} m` : ''); X.strokeText(nm, x, y - 18); X.fillStyle = IT[1]; X.fillText(nm, x, y - 18); lab.push([x, y, w / 2 + 20]);
-    if (io.c > 0) { X.fillStyle = '#14100e'; X.fillRect(x - 72, y + 11, 144, 13); X.fillStyle = IT[1]; X.fillRect(x - 69, y + 14, 138 * min(1, io.c), 7); }
+    pv.set(io.x, io.y, io.z).project(cam); const beh = pv.z > 1, ph = beh ? -Math.sign(pv.x || 1) : pv.x, t = io.in ? '' : id < 16 || io.st ? IT[0] : ''; X.font = `${A}px "New Rocker",serif`; const w = X.measureText(t).width, x = clamp((ph + 1) / 2 * W, w / 2 + 170, W - w / 2 - 120), y = io.st === 2 && id < 22 ? 100 : io.in || beh ? 158 : clamp((1 - pv.y) / 2 * HH, 158, HH - 100);
+    X.lineWidth = 4; X.strokeStyle = '#14100e'; X.fillStyle = '#fff'; X.strokeText(t, x, y + 4); X.fillText(t, x, y + 4); X.font = `${B}px "New Rocker",serif`; const nm = 'Statue of Atlas' + (id > 34 ? `, ${floor(id)} m` : ''); X.strokeText(nm, x, y - A + 1); X.fillStyle = IT[1]; X.fillText(nm, x, y - A + 1); lab.push([x, y, w / 2 + 20]);
+    if (io.c > 0) { X.fillStyle = '#14100e'; X.fillRect(x - 52, y - 2, 104, 10); X.fillStyle = IT[1]; X.fillRect(x - 50, y, 100 * min(1, io.c), 6); }
   }
   for (const c of near && !(id < 20) && io.st !== 2 ? [near] : []) { // svētnīcas nosaukums, ko tā dod un cik palicis
-    const d = hypot(c.x - p.x, c.z - p.z), s = SHRINES[c.k]; if (d > 30) continue; pv.set(c.x, c.y - .2, c.z).project(cam); if (pv.z > 1 || abs(pv.x) > 1 || pv.y < -1) continue; const t = c.in ? 'Stay in the circle!' : s.d; X.font = '19px "New Rocker",serif'; const w = X.measureText(t).width, x = clamp((pv.x + 1) / 2 * W, w / 2 + 170, W - w / 2 - 120), y = c.in ? 96 : clamp((1 - pv.y) / 2 * HH + 34, 96, HH - 100);
-    X.lineWidth = 5; X.strokeStyle = '#14100e'; X.fillStyle = '#fff'; X.strokeText(t, x, y + 4); X.fillText(t, x, y + 4); X.font = '26px "New Rocker",serif'; X.strokeText(s.n, x, y - 18); X.fillStyle = s.css; X.fillText(s.n, x, y - 18);
-    lab.push([x, y, w / 2 + 20]); if (c.c > 0) { X.fillStyle = '#14100e'; X.fillRect(x - 72, y + 11, 144, 13); X.fillStyle = s.css; X.fillRect(x - 69, y + 14, 138 * min(1, c.c), 7); }
+    const d = hypot(c.x - p.x, c.z - p.z), s = SHRINES[c.k]; if (d > 20) continue; pv.set(c.x, c.y - .2, c.z).project(cam); if (pv.z > 1 || abs(pv.x) > 1 || pv.y < -1) continue; const t = c.in || d > 10 ? '' : s.d; X.font = `${A}px "New Rocker",serif`; const w = X.measureText(t).width, x = clamp((pv.x + 1) / 2 * W, w / 2 + 170, W - w / 2 - 120), y = c.in ? 96 : clamp((1 - pv.y) / 2 * HH + 34, 96, HH - 100);
+    X.lineWidth = 4; X.strokeStyle = '#14100e'; X.fillStyle = '#fff'; X.strokeText(t, x, y + 4); X.fillText(t, x, y + 4); X.font = `${B}px "New Rocker",serif`; X.strokeText(s.n, x, y - A + 1); X.fillStyle = s.css; X.fillText(s.n, x, y - A + 1);
+    lab.push([x, y, w / 2 + 20]); if (c.c > 0) { X.fillStyle = '#14100e'; X.fillRect(x - 52, y - 2, 104, 10); X.fillStyle = s.css; X.fillRect(x - 50, y, 100 * min(1, c.c), 6); }
   }
   let np = null, nd = 6; for (const o of G.pots) { const d = hypot(o.x - p.x, o.z - p.z); if (d < nd) { nd = d; np = o; } }
   const free_ = (x, y) => !lab.some(l => abs(x - l[0]) < l[2] + 40 && abs(y - l[1]) < 44), word = (t, x, y, c, s = 21) => { X.font = `${s}px "New Rocker",serif`; X.lineWidth = 4; X.strokeStyle = '#1c0d18'; X.strokeText(t, x, y); X.fillStyle = c; X.fillText(t, x, y); }, at_ = (x, y, z) => { pv.set(x, y, z).project(cam); return pv.z > 1 ? null : [(pv.x + 1) / 2 * W, (1 - pv.y) / 2 * HH]; };
-  if (np) { const q = at_(np.x, np.y + 1.7 + np.s * .6, np.z); if (q && free_(...q)) word(POTS[np.k].n, q[0], q[1], POTS[np.k].css, 19); }
-  for (const d of G.drops) if (d.k === 'pow') { const e = hypot(d.x - p.x, d.z - p.z); if (e > 32) continue; const q = at_(d.x, d.y + 1.7, d.z), P = POWS[d.v]; if (!q) continue; const s = e < 12 ? 34 : 24; X.fillStyle = '#14100ecc'; X.beginPath(); X.arc(q[0], q[1], s * .66, 0, 7); X.fill(); X.lineWidth = 3; X.strokeStyle = P.css; X.stroke(); if (P.im && P.im.width) X.drawImage(P.im, q[0] - s / 2, q[1] - s / 2, s, s); if (e < 12) word(P.n, q[0], q[1] - s * .8, P.css, 18); }
-  for (const e of G.foes) if (e.mini && !e.dead) { const q = at_(e.x, e.y + (TALL[e.k] || 1.95) * e.s + 1.5, e.z); if (!q || hypot(e.x - p.x, e.z - p.z) > 45) continue; const x = clamp(q[0], 300, W - 200), y = max(q[1], 92); word(e.n, x, y, '#ffd24a', 18); X.fillStyle = '#14100e'; X.fillRect(x - 52, y + 6, 104, 10); X.fillStyle = '#ff9a2a'; X.fillRect(x - 50, y + 8, 100 * max(0, e.hp / e.max), 6); }
+  if (np && PC) { const q = at_(np.x, np.y + 1.7 + np.s * .6, np.z); if (q && free_(...q)) word(POTS[np.k].n, q[0], q[1], POTS[np.k].css, 19); }
+  for (const d of G.drops) if (d.k === 'pow') { const e = hypot(d.x - p.x, d.z - p.z); if (e > 32) continue; const q = at_(d.x, d.y + 1.7, d.z), P = POWS[d.v]; if (!q) continue; const s = (e < 12 ? 34 : 24) * (PC ? 1 : .8); X.fillStyle = '#14100ecc'; X.beginPath(); X.arc(q[0], q[1], s * .66, 0, 7); X.fill(); X.lineWidth = 3; X.strokeStyle = P.css; X.stroke(); if (P.im && P.im.width) X.drawImage(P.im, q[0] - s / 2, q[1] - s / 2, s, s); if (e < 12 && PC) word(P.n, q[0], q[1] - s * .8, P.css, 18); }
+  for (const e of G.foes) if (e.mini && !e.dead) { const q = at_(e.x, e.y + (TALL[e.k] || 1.95) * e.s + 1.5, e.z); if (!q || hypot(e.x - p.x, e.z - p.z) > 45) continue; const x = clamp(q[0], 300, W - 200), y = max(q[1], 92); word(e.n, x, y, '#ffd24a', PC ? 17 : 13); X.fillStyle = '#14100e'; X.fillRect(x - 52, y + 6, 104, 10); X.fillStyle = '#ff9a2a'; X.fillRect(x - 50, y + 8, 100 * max(0, e.hp / e.max), 6); }
   if (tick++ % 4) return; const c = 84, sc = c / 44; M.clearRect(0, 0, 168, 168); M.save(); M.beginPath(); M.rect(0, 0, 168, 168); M.clip(); M.fillStyle = '#1d2b33'; M.fillRect(0, 0, 168, 168); M.save(); M.translate(c, c); M.rotate(yaw); M.scale(sc, sc); M.drawImage(LAND, -R - p.x, -R - p.z, R * 2, R * 2); M.restore();
   const dot = (o, r, col, edge, sq) => { let dx = o.x - p.x, dz = o.z - p.z, x = (dx * cos(yaw) - dz * sin(yaw)) * sc, y = (dx * sin(yaw) + dz * cos(yaw)) * sc; const d = hypot(x, y); if (d > 74) { if (!edge) return; x *= 74 / d; y *= 74 / d; } M.fillStyle = col; if (sq) { M.lineWidth = 3; M.strokeStyle = '#14100e'; M.strokeRect(c + x - r, c + y - r, r * 2, r * 2); M.fillRect(c + x - r, c + y - r, r * 2, r * 2); } else { M.beginPath(); M.arc(c + x, c + y, r, 0, 7); M.fill(); } };
   const mark = (o, r, col, edge, shape) => { let dx = o.x - p.x, dz = o.z - p.z, x = (dx * cos(yaw) - dz * sin(yaw)) * sc, y = (dx * sin(yaw) + dz * cos(yaw)) * sc; const d = max(abs(x), abs(y)); if (d > 72) { if (!edge) return; x *= 72 / d; y *= 72 / d; } x += c; y += c; M.beginPath(); if (shape === 'gem') { M.moveTo(x, y - r); M.lineTo(x + r, y); M.lineTo(x, y + r); M.lineTo(x - r, y); M.closePath(); } else if (shape === 'box') M.rect(x - r, y - r * .8, r * 2, r * 1.6); else M.arc(x, y, r, 0, 7); M.lineWidth = 5; M.strokeStyle = '#14100e'; M.stroke(); M.fillStyle = col; M.fill(); };
@@ -874,7 +879,7 @@ const mine = () => HEROES.map((h, i) => ({ h, i, t: save.m['as_' + h.id] || 0 })
 function rows(tab) {
   if (tab) { const l = mine(); return l.length ? l.map((x, i) => `<div class="lb wide5"><span>#${i + 1}</span><span>${face(x.i)}${x.h.n}</span><b>${mmss(x.t)}</b></div>`).join('') : '<p>Play a run and your best times show up here.</p>'; }
   if (NET.rows && NET.rows.length) return `<div class="lb wide5 hd"><span>Rank</span><span>Player</span><span>Time</span><span>Kills</span><span>Level</span><span>Score</span></div>` + NET.rows.map((r, i) => `<div class="lb wide5 ${r.id === NET.id ? 'me' : ''}"><span>#${i + 1}</span><span>${r.h >= 0 ? face(r.h) : ''}${esc(r.n)}${r.d ? `<small>${TIERS[r.d].n}</small>` : ''}</span><span>${mmss(r.t)}</span><span>${r.k}</span><span>${r.l}</span><b>${r.s}</b></div>`).join('');
-  return `<p>${NET.st === 'wait' ? 'Loading scores...' : NET.st === 'on' ? 'Nobody is here yet. Type your name below, finish a run and take first place!' : 'Online scores cannot be reached here. Your best run is saved on this phone and will be sent next time.'}</p>`;
+  return `<p>${NET.st === 'wait' ? 'Loading scores...' : NET.st === 'on' ? 'Nobody is here yet. Type your name below, finish a run and take first place!' : 'Online scores cannot be reached here. Your best run is saved on this device and will be sent next time.'}</p>`;
 }
 const status = () => NET.ro ? 'You can view this board, but only people with edit access can post to it.' : !save.nick ? 'Pick a name to join the board. Everyone who opens the game sees it.' : save.top ? `Your best score: ${save.top.s}` : 'Finish a run to post a score.';
 function board(tab = 0) {
@@ -888,9 +893,9 @@ function menu() {
   const n = sale(), bd = v => v ? `<i class="bdg">${v}</i>` : '', rec = HEROES.map((h, i) => ({ h, i, t: save.m['as_' + h.id] || 0 })).filter(x => x.t > 0).sort((a, b) => b.t - a.t).slice(0, 5);
   show(`<div class="tl">${quests().filter(q => !q.d && !q.a.s).slice(0, 3).map(q => quest(q, 1)).join('')}</div>${purse()}
     <div class="mid">${LOGO()}<p class="tag">${TIERS[tier()].n.replace(/ (\d)/, ', stage $1')}</p><button class="st brk" id="play">Play${bd(n.h)}</button><button class="st w2" id="unl">Unlocks${bd(n.w + n.b)}</button><button class="st w3" id="ach">Quests</button><button class="st w4" id="shop">Shop</button></div>
-    <div class="bl"><button class="st" id="set">${GEAR}Settings</button><button class="st" id="how">Help</button></div>
+    <div class="bl"><button class="st" id="set">${GEAR}Settings</button><button class="st" id="how">Help</button>${DESK ? '<button class="st" id="quit">Quit</button>' : ''}</div>
     <div class="br">${frame('Top players', `<div id="top5">${top5(rec)}</div>`, { x: 0, foot: '<button class="st" id="board">Leaderboard</button>' })}</div>`, 'home');
-  on('play', heroes); on('unl', () => unlocks(0)); on('ach', trophies); on('shop', () => shop()); on('how', how); on('board', () => board()); on('set', () => settings(menu)); let kn = 0; const h1 = ui.querySelector('h1'); h1.onclick = () => { audio(); sfx('tap'); h1.style.transform = `rotate(${(++kn % 2 ? 1 : -1) * kn}deg)`; if (kn === 7) { kn = 0; h1.style.transform = ''; if (!save.n.logo) { count('logo'); medals(); store(); sfx('secret', 0); menu(); } else sfx('k_goose', 0); } };
+  on('play', heroes); on('unl', () => unlocks(0)); on('ach', trophies); on('shop', () => shop()); on('how', how); if (DESK) on('quit', () => window.close()); on('board', () => board()); on('set', () => settings(menu)); let kn = 0; const h1 = ui.querySelector('h1'); h1.onclick = () => { audio(); sfx('tap'); h1.style.transform = `rotate(${(++kn % 2 ? 1 : -1) * kn}deg)`; if (kn === 7) { kn = 0; h1.style.transform = ''; if (!save.n.logo) { count('logo'); medals(); store(); sfx('secret', 0); menu(); } else sfx('k_goose', 0); } };
 }
 
 /* pasaules izvēle pēc varoņa: trīs bildes no pašas spēles, zem tām posmi. Nākamais posms atveras, kad iepriekšējais iziets */
@@ -1025,7 +1030,9 @@ T.addEventListener('pointerup', up); T.addEventListener('pointercancel', up);
 const hold = (id, a, b) => { const e = $(id), u = () => { e.classList.remove('on'); b && b(); }; e.addEventListener('pointerdown', v => { v.preventDefault(); audio(); e.classList.add('on'); a(); }); for (const k of ['pointerup', 'pointercancel', 'pointerleave']) e.addEventListener(k, u); };
 hold('jump', () => { inp.jump = .16; jump(); }); hold('slide', () => inp.slide = true, () => inp.slide = false);
 $('open').addEventListener('pointerdown', e => { e.preventDefault(); openChest(); }); $('pause').onclick = pause;
-addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (mode !== 'play') return; if (k === ' ') { e.preventDefault(); if (!e.repeat) { inp.jump = .16; jump(); } } else if (k === 'escape' || k === 'p') pause(); else if (k === 'e') openChest(); else if (/^(w|a|s|d|shift|arrow.*)$/.test(k)) { keys.add(k); e.preventDefault(); } });
+addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (mode !== 'play') {
+    if (ui.hidden || e.repeat || e.target.tagName === 'INPUT') return; const b = k === 'escape' ? $('back') || $('skip') : k === 'enter' && document.activeElement.tagName !== 'BUTTON' ? ui.querySelector('.brk') : /^[1-9]$/.test(k) && screen !== 'home' ? $('c' + (k - 1)) : null; if (b) { e.preventDefault(); b.click(); } return;
+  } if (k === ' ') { e.preventDefault(); if (!e.repeat) { inp.jump = .16; jump(); } } else if (k === 'escape' || k === 'p') pause(); else if (k === 'e') openChest(); else if (/^(w|a|s|d|shift|arrow.*)$/.test(k)) { keys.add(k); e.preventDefault(); } });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase())); addEventListener('blur', () => keys.clear());
 addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('touchmove', e => { if (!ui.contains(e.target)) e.preventDefault(); }, { passive: false }); document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); SND.stop(); } else SND.resume(); });
@@ -1037,9 +1044,13 @@ function wide() { // pilnekrāns un sāniski, ja pārlūks ļauj; ja ne, saturu 
   if (!touch || !document.fullscreenEnabled || document.fullscreenElement) return; const lock = () => { try { const q = screen.orientation.lock('landscape'); q && q.catch(() => {}); } catch (e) {} };
   try { const q = document.documentElement.requestFullscreen({ navigationUI: 'hide' }); q && q.then(lock).catch(() => {}); } catch (e) {}
 }
+// datora ekrāns ir daudz lielāks par telefonu: izvēlnes un rādītājus palielina tik, lai tie aizņem tādu pašu daļu kā telefonā
+function pcUI() {
+  Z = touch ? 1 : clamp(min(W / 1000, HH / 540), .75, 3); app.classList.toggle('pc', !touch); app.classList.toggle('ph', touch); for (const e of [ui, $('hud')]) { const s = e.style; s.width = touch ? '' : W / Z + 'px'; s.height = touch ? '' : HH / Z + 'px'; s.transform = touch ? '' : `scale(${Z})`; }
+}
 function size() {
   turned = touch && innerHeight > innerWidth; W = turned ? innerHeight : innerWidth; HH = turned ? innerWidth : innerHeight;
-  app.style.cssText = turned ? `width:${W}px;height:${HH}px;transform:translateX(${innerWidth}px) rotate(90deg)` : ''; gl.setSize(W, HH, false); cam.aspect = W / HH; cam.fov = W < HH ? 68 : 58; cam.updateProjectionMatrix(); fx.width = W; fx.height = HH; GFX.size(floor(W * ratio), floor(HH * ratio)); M.setTransform(1, 0, 0, 1, 0, 0); }
+  app.style.cssText = turned ? `width:${W}px;height:${HH}px;transform:translateX(${innerWidth}px) rotate(90deg)` : ''; pcUI(); gl.setSize(W, HH, false); cam.aspect = W / HH; cam.fov = W < HH ? 68 : 58; cam.updateProjectionMatrix(); fx.width = W; fx.height = HH; GFX.size(floor(W * ratio), floor(HH * ratio)); M.setTransform(1, 0, 0, 1, 0, 0); }
 addEventListener('resize', () => setQ()); size();
 // grafikas līmeņi: 0 auto, 1 augsta, 2 vidēja, 3 zema. Auto pakāpjas uz leju tikai tad, ja telefons nespēj
 const top = min(devicePixelRatio || 1, 2);
@@ -1050,7 +1061,7 @@ let lt = 0, low = 0, slow = .012;
 function loop(t) {
   requestAnimationFrame(loop); const raw = (t - lt) / 1000; lt = t; if (save.fps) { fn++; if (t - ft > 500) { $('fps').textContent = Math.round(fn * 1000 / (t - ft)) + ' FPS'; fn = 0; ft = t; } } const dt = min(.05, max(.001, raw));
   if (mode === 'play' && G.stop > 0) { G.stop -= raw; step(dt * .12); hud(); }
-  else if (mode === 'play') { if (dt > .025) { step(dt / 2); if (mode === 'play') step(dt / 2); } else step(dt); hud(); slow = slow * .97 + raw * .03; if (!save.q && slow > .021 && raw < .3) degrade(); }
+  else if (mode === 'play') { if (dt > .025) { step(dt / 2); if (mode === 'play') step(dt / 2); } else step(dt); hud(); slow = slow * .97 + raw * .03; if (!save.q && slow > .0185 && raw < .3) degrade(); }
   $('hud').classList.toggle('off', mode !== 'play');
   if (mode === 'cine') cineStep(dt); if (mode === 'x') return; draw(mode === 'play' || mode === 'menu' || mode === 'cine' ? dt : .001);
 }

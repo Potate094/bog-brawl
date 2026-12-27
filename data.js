@@ -391,9 +391,9 @@ const RENAMED = { hedgehog: 'knight', beaver: 'dragon', stork: 'wizard', lynx: '
 
 // svētnīcas: katrai skaidrs nosaukums un ko tā dara
 const SHRINES = {
-  well: { n: 'Well of Wishes', d: 'Make a wish: pick 1 of 3 stats', c: [.3, .85, 1], css: '#7fe6ff' },
-  fight: { n: 'Arena of Ares', d: 'Beat 4 giants, win an item', c: [1, .25, .2], css: '#ff7a68' },
-  greed: { n: 'Hand of Midas', d: '+25% XP and gold, but more monsters and +1 boss', c: [.8, .45, 1], css: '#d79aff' }
+  well: { n: 'Well of Wishes', d: 'Pick 1 of 3 stats', c: [.3, .85, 1], css: '#7fe6ff' },
+  fight: { n: 'Arena of Ares', d: '4 giants, 1 item', c: [1, .25, .2], css: '#ff7a68' },
+  greed: { n: 'Hand of Midas', d: 'More XP and gold, more monsters', c: [.8, .45, 1], css: '#d79aff' }
 };
 // grūtības pakāpes: monstru dzīvība, sitiens, skaits; g: zelta un m: punktu reizinātājs
 // trīs pasaules, katrā trīs posmi: 1. īss, 2. garāks, 3. pilns. w: pasaule, b: kurā sekundē nāk katrs boss (pēdējais noslēdz posmu)
@@ -431,7 +431,7 @@ const INTRO = [['Atlas has carried the world for ten thousand years.', 5.6], ['H
 const OUTRO = [['Nine gates are closed. For the first time in years, it is quiet.', 6], ['Atlas opened one eye. Thank you, he said. Could you hold this for a minute?', 7], ['That was three weeks ago.', 6], ['', 5]];
 /* pamācību kartītes: parādās, kad lietu satiec pirmo reizi, un visas ir izlasāmas pie Help */
 const TUTS = {
-  move: ['shoe', 'Moving', 'Drag on the left side to run and on the right side to look around. Jump again in the air. Slide downhill to go fast.'],
+  move: ['shoe', 'Moving', matchMedia('(pointer:coarse)').matches ? 'Drag on the left side to run and on the right side to look around. Jump again in the air. Slide downhill to go fast.' : 'W A S D to run, drag with the mouse to look around. Space jumps, press it again in the air. Hold Shift to slide downhill.'],
   fight: ['bow', 'Fighting', 'You attack on your own, there is no attack button. Your job is to move, dodge and collect. Your hero power also fires by itself when enemies are close.'],
   pot: ['pot2', 'Flower pots', 'Run into them. A yellow flower drops gold or XP, an icy blue flower drops diamonds. Taller flowers give more.'],
   level: ['book', 'Weapon and book XP', 'Every crystal also gives XP to all your weapons and books. When the bar under one is full, it levels up by itself, up to level 99.'],
