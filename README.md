@@ -4,11 +4,11 @@ An original 3D survival game for phones held sideways. Pick a hero, survive the 
 
 ## Download and play
 
-[<img src="media/get-android.png" width="300" alt="Download for Android">](https://github.com/Potate094/bog-brawl/releases/latest/download/BogBrawl.apk) [<img src="media/get-windows.png" width="300" alt="Download for Windows">](https://github.com/Potate094/bog-brawl/releases/latest/download/BogBrawl-Setup.exe)
+[<img src="media/get-android.png" width="300" alt="Download for Android">](https://github.com/Potate094/bog-brawl/raw/main/downloads/BogBrawl.apk) [<img src="media/get-windows.png" width="300" alt="Download for Windows">](https://github.com/Potate094/bog-brawl/raw/main/downloads/BogBrawl-Setup.exe)
 
 **Android:** open `BogBrawl.apk` on your phone and tap Install. If the phone asks, allow your browser to install apps. Works on Android 8 and newer.
 
-**Windows:** open `BogBrawl-Setup.exe`. The game gets a desktop icon and starts. If Windows shows a blue warning, click More info, then Run anyway: the file is not signed with a paid certificate. No install wanted? Use [BogBrawl.exe](https://github.com/Potate094/bog-brawl/releases/latest/download/BogBrawl.exe).
+**Windows:** open `BogBrawl-Setup.exe`. The game gets a desktop icon and starts. If Windows shows a blue warning, click More info, then Run anyway: the file is not signed with a paid certificate.
 
 **Keys on a computer:** W A S D to run, mouse drag to look, Space to jump, Shift to slide, Esc to pause, F11 for full screen.
 
@@ -58,6 +58,7 @@ The Apps workflow in the Actions tab builds and starts all three. The Android si
 | `audio.js` | Music and sounds, all made in code |
 | `world0.jpg` to `world2.jpg` | Pictures for the world page |
 | `icon.png`, `thumb.png` | Game icon and link picture |
+| `downloads` | Ready game for Android and Windows |
 | `media` | Trailer and screenshots |
 | `apps` | Android, Windows and iPhone apps |
 | `three.min.js` | [three.js](https://threejs.org) r128, MIT licence |
