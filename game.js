@@ -99,6 +99,7 @@ const FOE_DAY = GFX.lin('#24060c').multiplyScalar(.6), FOE_NIGHT = GFX.lin('#ff3
 const outline = (P, m) => { const o = P.o = new THREE.InstancedMesh(smoothN(P.m.geometry), m, P.cap); o.instanceMatrix = P.m.instanceMatrix; o.frustumCulled = false; o.layers.set(1); o.count = 0; scene.add(o); };
 const matE = GFX.pbr({ key: 'e', bump: .04, scale: .55, rough: .6, glow: .13, rim: [1, .5, .3] }), matS = GFX.pbr({ key: 's', bump: .02, scale: .55, rough: .4, glow: .55, rim: [1, .9, .6] });
 for (const k in FOE_GEO) FOE_GEO[k].forEach((g, i) => outline(pools[k + i] = new Pool(g, 130, matE), hFoe));
+const hBoss = hullM(['#24060c', .6], .0046), matB = [0, 1, 2, 3, 4].map(i => GFX.pbr({ key: 'b' + i, bump: .035, scale: .5, rough: .62, glow: .14, rim: [1, .5, .3] })); hBoss.uniforms.c = hFoe.uniforms.c; BOSS.init(scene, matB, hBoss, smoothN);
 const SHOT = ['missile', 'fireball', 'frost', 'skull', 'bat', 'potion', 'pike', 'hammer', 'scythe', 'pea', 'needle', 'cone', 'cheese', 'nut', 'bee', 'bones', 'spore', 'arrow', 'fist', 'jav'];
 for (const k in TINY_GEO) pools[k + '_'] = new Pool(TINY_GEO[k], { gem: 260, bit: 240, pot: 130, stem: 130, bloom: 130, spore: 120, needle: 120, pea: 130 }[k] || 60, { gem: matGem, coin: matGold, dia: matGem, net: matS, heart: matS, magnet: matS }[k] || (SHOT.includes(k) ? matS : matI)); for (const k of SHOT) outline(pools[k + '_'], k === 'spore' ? hBad : hShot);
 pools.tail = new Pool(new THREE.CylinderGeometry(0, 1, 1, 6, 1, true).translate(0, .5, 0).rotateX(-PI / 2), 160, glow(.5, '#fff', 1, 1.6));
@@ -108,6 +109,7 @@ pools.ring = new Pool(new THREE.RingGeometry(.86, 1, 36).rotateX(-PI / 2), 60, g
 pools.disc = new Pool(new THREE.CircleGeometry(1, 30).rotateX(-PI / 2), 40, glow(.26));
 pools.ball = new Pool(new THREE.SphereGeometry(1, 12, 9), 40, glow(.42, '#fff', 1, 1.5));
 pools.beam = new Pool(new THREE.CylinderGeometry(1, .5, 1, 5), 50, glow(.95, '#fff', 0, 9));
+pools.laser = new Pool(new THREE.CylinderGeometry(1, 1, 1, 12, 1, true).rotateX(PI / 2).translate(0, 0, .5), 14, glow(.55, '#fff', 1, 2.2)); pools.wall = new Pool(new THREE.CylinderGeometry(1, 1.02, 1, 56, 1, true).translate(0, .5, 0), 10, glow(.3, '#fff', 1, 1.8)); outline(pools.boulder = new Pool(flat(new THREE.IcosahedronGeometry(1, 0)), 40, matI), hBad); pools.spear = new Pool(new THREE.CylinderGeometry(0, 1, 1, 6).translate(0, .5, 0), 70, matGold);
 pools.arc = new Pool(new THREE.RingGeometry(.55, 1, 20, 1, PI / 2 - 1.1, 2.2).rotateX(PI / 2), 8, glow(.75, '#fff', 0, 1.5));
 pools.chest = new Pool(WORLD_GEO.chest, 40); for (const k of ['tbox', 'tlid']) outline(pools[k] = new Pool(WORLD_GEO[k], 8, matS), hShot); for (const k of ['well', 'fight', 'greed']) pools['t_' + k] = new Pool(WORLD_GEO['t_' + k], 14); for (const k of ['owl', 'horse', 'apple', 'sisy', 'scroll', 'digx']) outline(pools['x_' + k] = new Pool(WORLD_GEO[k], 2, matS), hShot); outline(pools.crown = new Pool(WORLD_GEO.crown, 12, matS), hShot); pools.orb = new Pool(WORLD_GEO.orb, 24, matS);
 pools.camp = new Pool(WORLD_GEO.brazier, 2); pools.atlas = new Pool(WORLD_GEO.atlas, 1); pools.globe = new Pool(WORLD_GEO.globe, 1); pools.gate = new Pool(new THREE.CircleGeometry(1, 40), 4, glow(.5, '#fff', 1, 1.6)); pools.phoenix = new Pool(WORLD_GEO.phoenix, 2, matS); for (const k of ['zap', 'swords', 'eye']) outline(pools[k + 'S'] = new Pool(WORLD_GEO[k], 8, matS), hShot);
@@ -195,13 +197,13 @@ const p = { x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, dir: 0, ground: true, jumps: 
 function reset(demo) {
   S = { ...BASE };
   const h = HEROES[save.hero]; h.f(S); for (const s of SHOP) if (save.shop[s.id]) s.f(S, save.shop[s.id]);
-  G = { tier: demo ? 0 : tier(), gain: [], sh: S.shield, hitAt: -9, still: 0, mi: 0, eggs: [], wish: 0, bk: 0, id: h.id, pals: [], breath: 0, t: 0, hp: S.hp, lvl: 1, xp: 0, need: 4, kills: 0, gold: 0, foes: [], shots: [], zones: [], pw: 4, bad: [], drops: [], bits: [], fx: [], nums: [], arms: [], pas: {}, items: [], chests: [], camps: [], bossI: 0, midas: 0, swarm: 0, sw: 0, boss: null, inv: 0, spawn: 0, wave: 0, opened: 0, pend: 0, rr: 2, won: false, endless: 0, pots: [], broke: 0, gems: 0, sum: 0, got: [], buf: {}, med: 0, px: {}, fu: 0, fs: 0 };
+  G = { tier: demo ? 0 : tier(), gain: [], sh: S.shield, hitAt: -9, still: 0, mi: 0, eggs: [], wish: 0, bk: 0, id: h.id, pals: [], breath: 0, t: 0, hp: S.hp, lvl: 1, xp: 0, need: 4, kills: 0, gold: 0, foes: [], shots: [], zones: [], pw: 4, bad: [], drops: [], bits: [], fx: [], nums: [], arms: [], pas: {}, items: [], chests: [], camps: [], bossI: 0, midas: 0, haz: [], swarm: 0, sw: 0, boss: null, inv: 0, spawn: 0, wave: 0, opened: 0, pend: 0, rr: 2, won: false, endless: 0, pots: [], broke: 0, gems: 0, sum: 0, got: [], buf: {}, med: 0, px: {}, fu: 0, fs: 0 };
   Object.assign(p, { x: 0, y: H(0, 0), z: 0, vx: 0, vz: 0, vy: 0, dir: 0, ground: true, jumps: 0, slide: false, roll: 0 });
   addArm(h.w);
   const spot = (a, b, big) => { for (let i = 0; i < 300; i++) { const an = rnd(0, PI * 2), d = rnd(a, b), x = cos(an) * d, z = sin(an) * d; let ok = H(x, z) > GFX.WL + .3; if (big) { const q = path(x, z); if (q < (big > 1 ? 6.5 : 5.5) || q > (big > 1 ? 11 : 9) || max(...[0, 1, 2, 3].map(i => abs(H(x + cos(i * 1.571) * 3, z + sin(i * 1.571) * 3) - H(x, z)))) > 1.5) ok = false; } near(x, z, t => { if (hypot(t.x - x, t.z - z) < (big > 1 ? 7.5 : big ? 5 : 3)) ok = false; }); for (const o of [...G.chests, ...G.camps, ...(G.idol ? [G.idol] : [])]) if (hypot(o.x - x, o.z - z) < (big || o === G.idol ? 18 : 12)) ok = false; if (ok) return { x, z, y: H(x, z) }; } const x = rnd(-90, 90), z = rnd(-90, 90); return { x, z, y: H(x, z) }; };
   setWorld(TIERS[G.tier].w, TIERS[G.tier].s); p.y = H(0, 0); G.chests.push({ x: 5, z: -9, y: H(5, -9), ry: -.5 }); G.hearth = { ...FIRE, y: H(FIRE.x, FIRE.z) }; G.idol = { ...spot(62, 96, 2), c: 0, st: 0, t: 0 }; G.idol.ry = atan2(-G.idol.x, -G.idol.z);
   for (let i = 0; i < 12; i++) { const e = spawn(WORLDS[WD].arena[0][0]); e.x = (i % 6 - 2.5) * 3.2; e.z = -17 - floor(i / 6) * 3.5; e.y = H(e.x, e.z); } for (let i = 0; i < 26; i++) G.chests.push({ ...spot(20, 146), ry: rnd(0, 6) });
-  for (let i = 0; i < 18; i++) G.camps.push({ ...spot(i < 9 ? i ? 28 : 18 : 80, i < 9 ? i ? 88 : 30 : 144, 1), ry: rnd(0, 6.28), c: 0, k: ['well', 'greed', 'well', 'fight', 'well', 'well', 'fight', 'greed', 'well'][i % 9] });
+  for (let i = 0; i < 18; i++) G.camps.push({ ...spot(i < 9 ? i ? 28 : 18 : 80, i < 9 ? i ? 88 : 30 : 144, 1), ry: rnd(0, 6.28), c: 0, k: ['well', 'greed', 'well', 'fight', 'well', 'well', 'fight', i > 9 ? 'well' : 'greed', 'well'][i % 9] });
   if (!demo) hide();
   for (let i = 0; i < 72; i++) addPot(1); if (demo) return; if (!save.n.runs) [['loot', -3.4, -5.5, .5], ['loot', 1.2, -6, .6], ['dia', -.8, -10, .3]].forEach(([k, x, z, s], i) => Object.assign(G.pots[i], { k, x, z, s, y: H(x, z), new: 1 })); count('runs');
   slots();
@@ -269,7 +271,7 @@ function hurt(e, d, kx = 0, kz = 0) {
   if (e.hp <= 0) kill(e);
 }
 function kill(e) {
-  e.dead = true; G.kills++; count('kills'); if (e.el) count('el'); sfx(FOES[e.k].a, .09); sfx('kill', .06); if (e.sh && --e.sh.left === 0) { count('arena'); say('Battle won!'); sfx('quest'); give(true); } G.fx.push({ k: 'dead', q: e.k + '0', x: e.x, z: e.z, s: e.s, a: e.face || 0, t: 0, d: e.boss ? .9 : e.mini ? .6 : .3, vx: e.kx * .4, vz: e.kz * .4 }); G.stop = max(G.stop || 0, e.boss ? .5 : e.mini ? .25 : e.el ? .07 : 0); burst(e.x, e.y + .6 * e.s, e.z, e.boss ? 40 : e.mini ? 28 : 6, FOES[e.k].c);
+  e.dead = true; G.kills++; count('kills'); if (e.el) count('el'); sfx(FOES[e.k].a, .09); sfx('kill', .06); if (e.sh && --e.sh.left === 0) { count('arena'); say('Battle won!'); sfx('quest'); give(true); } if (e.boss && BOSS.has(e.k)) { G.fx.push({ k: 'fall', e, t: 0, d: 1.5 }); e.an = null; e.ly = 0; for (const h of G.haz) if (!G.foes.some(o => o.boss && !o.dead)) h.t = 1e3; } else G.fx.push({ k: 'dead', q: e.k + '0', x: e.x, z: e.z, s: e.s, a: e.face || 0, t: 0, d: e.boss ? .9 : e.mini ? .6 : .3, vx: e.kx * .4, vz: e.kz * .4 }); G.stop = max(G.stop || 0, e.boss ? .5 : e.mini ? .25 : e.el ? .07 : 0); burst(e.x, e.y + .6 * e.s, e.z, e.boss ? 40 : e.mini ? 28 : 6, FOES[e.k].c);
   if (FOES[e.k].bomb) { boomAt(e.x, e.z, 3, 0, [.9, .8, .6]); }
   drop('gem', e.x, e.z, e.boss ? 40 : e.mini ? 14 + G.t / 10 | 0 : e.xp);
   if (random() < .2 || e.el) drop('coin', e.x + .5, e.z, e.el ? 12 : 1 + floor(G.t / 120)); if (random() < .006 * (1 + S.luck)) drop('heart', e.x, e.z + .5, 25); if (random() < .011 * S.pdrop * (1 + S.luck * .4) || e.el && random() < .3) powDrop(e.x - .5, e.z);
@@ -429,15 +431,86 @@ function shots(dt) {
 }
 const spit = (e, a, v, d) => { if (G.bad.length < 110) G.bad.push({ x: e.x + cos(a) * e.r, z: e.z + sin(a) * e.r, y: e.y + 1, vx: cos(a) * v, vz: sin(a) * v, dmg: d, t: 5 }); };
 const grid = new Map();
+/* ---------- briesmas: zīme uz zemes brīdina, tad notiek trieciens. Katrs spēlētājs pats rēķina savus sitienus ---------- */
+const RED = [1, .16, .1], VEN = [.45, 1, .15], FIR = [1, .45, .08], ICY = [.45, .75, 1], GLD = [1, .8, .25];
+const haz = o => { const h = { t: 0, d: 1, on: .28, p: 0, c: RED, r: 3, ...o }; G.haz.push(h); return h; };
+const angD = (a, b) => abs(atan2(sin(a - b), cos(a - b)));
+function inHaz(h, u) {
+  const x = p.x - h.x, z = p.z - h.z, d = hypot(x, z), up = p.y - H(p.x, p.z);
+  if (h.k === 'c') return d < h.r + .25 && up < 2.4; if (h.k === 'p' || h.k === 's') return d < h.r && up < 1;
+  if (h.k === 'w') return abs(d - h.v * u) < .95 && up < 1.05; if (h.k === 'n' || h.k === 'g') return d < h.r && angD(atan2(x, z), h.a) < h.h && up < 3;
+  const a = h.a + (h.rot || 0) * max(0, u), l = x * sin(a) + z * cos(a), s = abs(x * cos(a) - z * sin(a)); return s < h.w + .3 && l < h.len && l > (h.both ? -h.len : 0) && up < 2.6;
+}
+function hazards(dt) {
+  p.slow = max(0, (p.slow || 0) - dt);
+  for (const h of G.haz) {
+    h.t += dt; const u = h.t - h.d; if (u < 0) continue;
+    if (!h.hot) { h.hot = 1; const y = H(h.x, h.z), nr = hypot(h.x - p.x, h.z - p.z);
+      if (h.k === 'c') { G.fx.push({ k: 'boom', x: h.x, y, z: h.z, r: h.r * 1.15, t: 0, d: .4, c: h.c }); burst(h.x, y + .4, h.z, 9, h.c); if (nr < 40) { sfx('boom', .09); shake = max(shake, .12 + h.r * .02); } if (h.pool) haz({ k: 'p', x: h.x, z: h.z, r: h.r * .85, d: .1, on: h.pool, p: h.p * .5, c: h.c }); }
+      if (h.k === 'w') { sfx('slam', .1); shake = max(shake, .45); burst(h.x, y + .5, h.z, 16, h.c); } if (h.k === 'n') sfx('fire', .1); if (h.k === 'b') sfx('storm', .2); if (h.k === 'l' && h.p) { sfx('blade', .1); shake = max(shake, .2); } }
+    if (u > h.on || G.idol.st === 3) continue; if (h.k === 'w') { if (random() < dt * 40) { const a = rnd(0, 6.28), q = h.v * u; burst(h.x + cos(a) * q, H(h.x + cos(a) * q, h.z + sin(a) * q) + .3, h.z + sin(a) * q, 1, h.c); } }
+    if (!inHaz(h, u) || G.down) continue; if (h.k === 's') { p.slow = .25; continue; } if (h.k === 'g') { p.x += sin(h.a) * h.push * dt; p.z += cos(h.a) * h.push * dt; continue; }
+    if (h.p > 0 && !(h.did && h.on < .5) && !(h.k === 'w' && h.did)) { h.did = 1; ouch(h.p); }
+  }
+  G.haz = G.haz.filter(h => h.t < h.d + h.on);
+}
+/* lielās spējas: go zīmē brīdinājumu, hit notiek trieciena brīdī, run strādā katru soli pēc tam */
+const around = (tg, n, r0, r1, f) => { for (let i = 0; i < n; i++) { const a = i * 2.4 + rnd(0, 1), q = i ? rnd(r0, r1) : 0; f(clampR(tg.x + cos(a) * q + (i ? 0 : (tg.vx || 0) * .5)), clampR(tg.z + sin(a) * q + (i ? 0 : (tg.vz || 0) * .5)), i); } }, clampR = v => clamp(v, -R + 4, R - 4);
+const calls = (e, n) => { for (let i = 0; i < n && G.foes.length < 170; i++) { const q = spawn(e.mn || 'gremlin'), a = i / n * PI * 2; q.x = e.x + cos(a) * (e.r + 3); q.z = e.z + sin(a) * (e.r + 3); q.y = H(q.x, q.z); burst(q.x, q.y + .5, q.z, 5, FIR); } };
+const wave = (e, o) => haz({ k: 'w', x: e.x, z: e.z, d: 0, v: 14, on: 1.8, p: e.dmg * .8, c: GLD, ...o });
+const SKILL = {
+  triple: { n: 'Triple Charge', act: 'charge', w: .85, d: 1.55, rep: 2, go(e, q) { q.a = q.ta; haz({ k: 'l', x: e.x, z: e.z, a: q.a, len: 25, w: e.r * .8, d: q.w, on: .05 }); }, run(e, q, dt) { const v = 34 * min(1, (q.d - q.t) * 5); e.x += sin(q.a) * v * dt; e.z += cos(q.a) * v * dt; if (random() < dt * 30) burst(e.x, e.y + .3, e.z, 2, [.7, .55, .35]); } },
+  axe: { n: 'Axe Slam', act: 'slam', w: 1.05, d: 2, go(e, q) { q.a = q.ta; haz({ k: 'n', x: e.x, z: e.z, a: q.a, h: .8, r: 13, d: q.w, p: e.dmg * 1.1 }); }, hit(e, q) { wave({ ...e, x: e.x + sin(q.a) * 6, z: e.z + cos(q.a) * 6 }, { on: e.rage ? 1.8 : 1.1 }); shake = .7; for (let i = 0; i < 4; i++) burst(e.x + sin(q.a + (i - 1.5) * .4) * 8, e.y + .5, e.z + cos(q.a + (i - 1.5) * .4) * 8, 8, [.75, .55, .35]); } },
+  leap: { n: 'Big Leap', act: 'leap', w: .7, d: 2.2, go(e, q, tg) { q.x0 = e.x; q.z0 = e.z; const k = min(1, 34 / (hypot(tg.x - e.x, tg.z - e.z) || 1)); q.x1 = clampR(e.x + (tg.x - e.x) * k); q.z1 = clampR(e.z + (tg.z - e.z) * k); haz({ k: 'c', x: q.x1, z: q.z1, r: 8, d: 1.78, p: e.dmg * 1.2 }); }, run(e, q) { const u = min(1, (q.t - q.w) / 1.08); e.x = q.x0 + (q.x1 - q.x0) * u; e.z = q.z0 + (q.z1 - q.z0) * u; e.ly = sin(u * PI) * 15; if (u >= 1 && !q.land) { q.land = 1; e.ly = 0; wave(e, { v: 15 }); shake = .9; } } },
+  rocks: { n: 'Rock Rain', act: 'cast', w: .9, d: 2.8, go(e, q, tg) { around(tg, e.rage ? 17 : 12, 4, 15, (x, z, i) => haz({ k: 'c', x, z, r: 3, d: 1.1 + i * .15, p: e.dmg * .8, o: 'rock', c: [1, .5, .2] })); } },
+  gwave: { n: 'Ground Wave', act: 'stomp', w: .9, d: 1.6, hit(e) { wave(e, { v: 15, on: 2 }); if (e.rage) wave(e, { v: 9, on: 2.6 }); } },
+  eye: { n: 'Eye Beam', act: 'beam', w: 1, d: 3.6, go(e, q) { q.s = random() < .5 ? 1 : -1; q.a = q.ta - q.s * .95; q.rot = q.s * (e.rage ? 1.05 : .85); haz({ k: 'b', x: e.x, z: e.z, a: q.a, rot: q.rot, len: 34, w: 1.1, d: q.w, on: 2.4, p: e.dmg * .7, c: [1, .75, .2], hy: 2.2 * e.s }); }, face: (q) => q.a + q.rot * max(0, min(2.4, q.t - q.w)) },
+  breath: { n: 'Poison Breath', act: 'breath', w: 1, d: 2.8, go(e, q) { q.a = q.ta; haz({ k: 'n', x: e.x, z: e.z, a: q.a, h: .55, r: 20, d: q.w, on: 1.5, p: e.dmg * .6, c: VEN, hy: 1.7 * e.s }); }, end(e, q) { for (let i = 0; i < 3; i++) haz({ k: 'p', x: e.x + sin(q.a + (i - 1) * .35) * 12, z: e.z + cos(q.a + (i - 1) * .35) * 12, r: 3.2, d: .3, on: 5, p: e.dmg * .4, c: VEN }); }, face: q => q.a },
+  acid: { n: 'Acid Rain', act: 'roar', w: .9, d: 2.2, go(e, q, tg) { around(tg, e.rage ? 14 : 10, 4, 14, (x, z, i) => haz({ k: 'c', x, z, r: 2.7, d: 1.1 + i * .13, p: e.dmg * .7, o: 'acid', c: VEN, pool: i % 2 ? 0 : 5 })); } },
+  five: { n: 'Five Heads', act: 'spit', w: .6, d: 2.8, run(e, q, dt, tg) { q.n = (q.n || 0) + dt; if (q.n < .14) return; q.n = 0; q.i = (q.i || 0) + 1; const a = atan2(tg.z - e.z, tg.x - e.x) + ((q.i % 5) - 2) * .2; spit(e, a, 12, e.dmg * .55); if (e.rage) spit(e, a + PI, 9, e.dmg * .5); sfx('spit', .1); }, face: q => q.ta },
+  dive: { n: 'Dive Attack', act: 'dive', w: 1, d: 2.3, rep: 1, go(e, q, tg) { q.a = q.ta; const l = hypot(tg.x - e.x, tg.z - e.z) + 14; q.l = clamp(l, 26, 44); haz({ k: 'l', x: e.x, z: e.z, a: q.a, len: q.l, w: e.r * .85, d: q.w + .15, on: .5, p: e.dmg }); q.x0 = e.x; q.z0 = e.z; }, pre(e, q) { e.ly = 10 * clamp(q.t / q.w, 0, 1); }, run(e, q) { const u = clamp((q.t - q.w) / .85, 0, 1); e.x = q.x0 + sin(q.a) * q.l * u; e.z = q.z0 + cos(q.a) * q.l * u; e.ly = 10 * (2 * u - 1) ** 2 * (u > .5 ? .6 : 1) * (q.t > q.w + .85 ? max(0, 1 - (q.t - q.w - .85) * 3) : 1); } },
+  fan: { n: 'Feather Fan', act: 'gust', w: .6, d: 2.2, run(e, q, dt, tg) { q.n = (q.n || 0) - dt; if (q.n > 0 || (q.i = q.i || 0) >= (e.rage ? 4 : 3)) return; q.n = .42; q.i++; const a = atan2(tg.z - e.z, tg.x - e.x) + (q.i % 2) * .1; for (let i = -4; i <= 4; i++) spit(e, a + i * .19, 13, e.dmg * .55); sfx('blade', .1); }, face: q => q.ta },
+  gust: { n: 'Storm Gust', act: 'gust', w: .8, d: 2.8, go(e, q) { q.a = q.ta; haz({ k: 'g', x: e.x, z: e.z, a: q.a, h: .8, r: 30, d: q.w, on: 1.8, push: 10, c: ICY }); for (let i = -1; i < 2; i++) haz({ k: 'c', x: clampR(e.x + sin(q.a + i * .4) * 19), z: clampR(e.z + cos(q.a + i * .4) * 19), r: 4.4, d: 2.1, p: e.dmg, o: 'bolt', c: ICY }); }, hit(e) { calls(e, 5); }, face: q => q.a },
+  quake: { n: 'Double Quake', act: 'stomp', n_: 2, w: .9, d: 2.5, hit(e) { wave(e, { v: 13, on: 2.2 }); }, run(e, q) { if (!q.two && q.t > q.w + .8) { q.two = 1; wave(e, { v: 13, on: 2.2 }); shake = .6; } } },
+  spears: { n: 'Spear Lines', act: 'cast', w: 1, d: 2.1, go(e, q, tg) { const a = q.ta + rnd(-.3, .3); for (let k = 0; k < (e.rage ? 2 : 1); k++) for (let i = -2; i < 3; i++) { const b = a + k * PI / 2; haz({ k: 'l', x: tg.x + cos(b) * i * 5.2, z: tg.z - sin(b) * i * 5.2, a: b, len: 17, w: 1, both: 1, d: 1.05 + abs(i) * .16 + k * .7, on: .35, p: e.dmg * .9, c: GLD, o: 'spear' }); } } },
+  rings: { n: 'Time Rings', act: 'cast', w: .9, d: 2.9, run(e, q) { const n = q.i || 0; if (n < (e.rage ? 4 : 3) && q.t > q.w + n * .55) { q.i = n + 1; wave(e, { v: 10, on: 2.8, c: ICY }); } } },
+  scythe: { n: 'Scythe Cross', act: 'sweep', w: 1.1, d: 4.2, go(e, q) { q.s = random() < .5 ? 1 : -1; for (let i = 0; i < 2; i++) haz({ k: 'b', x: e.x, z: e.z, a: q.ta + .5 + i * PI / 2, rot: q.s * (e.rage ? .95 : .7), len: 24, w: .95, both: 1, d: q.w, on: 2.9, p: e.dmg * .7, c: ICY, hy: 1 }); }, spin: q => q.s * 5 },
+  slow: { n: 'Slow Time', act: 'cast', w: .8, d: 2, go(e, q, tg) { haz({ k: 's', x: tg.x, z: tg.z, r: 9, d: .9, on: 5, c: [.4, .5, 1] }); around(tg, 8, 2, 8, (x, z, i) => haz({ k: 'c', x, z, r: 2.6, d: 1.7 + i * .26, p: e.dmg * .8, o: 'bolt', c: ICY })); } },
+  fire3: { n: 'Triple Fire', act: 'breath', w: .95, d: 2.7, go(e, q) { q.a = q.ta; for (let i = -1; i < 2; i++) haz({ k: 'n', x: e.x, z: e.z, a: q.a + i * .78, h: .27, r: 21, d: q.w, on: 1.4, p: e.dmg * .7, c: FIR, hy: 1.5 * e.s }); if (e.rage) for (const i of [-.39, .39, 1.2, -1.2]) haz({ k: 'n', x: e.x, z: e.z, a: q.a + i, h: .16, r: 17, d: q.w + 1.5, on: .5, p: e.dmg * .7, c: FIR, hy: 1.5 * e.s }); }, face: q => q.a },
+  howl: { n: 'Howl', act: 'roar', w: .8, d: 1.9, hit(e) { calls(e, 7); wave(e, { v: 16, on: 1.5, c: FIR }); sfx('boss', .3); } },
+  meteor: { n: 'Meteor Rain', act: 'cast', w: .9, d: 3, go(e, q, tg) { around(tg, e.rage ? 19 : 13, 4, 18, (x, z, i) => haz({ k: 'c', x, z, r: 3.7, d: 1.2 + i * .16, p: e.dmg * .9, o: 'fire', c: FIR, pool: i % 3 ? 0 : 4 })); } },
+  pools: { n: 'Lava Pools', act: 'stomp', w: .9, d: 1.7, go(e, q, tg) { const l = hypot(tg.x - e.x, tg.z - e.z); for (let i = 1; i < 8; i++) haz({ k: 'p', x: clampR(e.x + sin(q.ta) * i * 4.6), z: clampR(e.z + cos(q.ta) * i * 4.6), r: 3, d: .9 + i * .09, on: 5, p: e.dmg * .5, c: FIR }); for (const s of [-1, 1]) haz({ k: 'p', x: clampR(tg.x + cos(q.ta) * s * 7), z: clampR(tg.z - sin(q.ta) * s * 7), r: 3.4, d: 1.3, on: 5, p: e.dmg * .5, c: FIR }); }, hit(e) { shake = .5; if (e.rage) wave(e, { c: FIR }); } },
+  fbeam: { n: 'Fire Beam', act: 'beam', w: 1.1, d: 4.2, go(e, q) { q.s = random() < .5 ? 1 : -1; q.a = q.ta + q.s * -.9; q.rot = q.s * (e.rage ? .95 : .75); haz({ k: 'b', x: e.x, z: e.z, a: q.a, rot: q.rot, len: 32, w: 1.35, both: 1, d: q.w, on: 2.9, p: e.dmg * .75, c: FIR, hy: 1.4 }); }, face: q => q.a + q.rot * max(0, min(2.9, q.t - q.w)) },
+  hell: { n: 'Hell Rain', act: 'cast', w: 1, d: 4, go(e) { for (let k = 0; k < (e.rage ? 5 : 4); k++) { const n = 6 + k * 4, o = rnd(0, 6); for (let i = 0; i < n; i++) { const a = o + i / n * PI * 2, q = 6 + k * 5.5; if (i % 4 === k % 4) continue; haz({ k: 'c', x: e.x + cos(a) * q, z: e.z + sin(a) * q, r: 2.5, d: 1.1 + k * .55, p: e.dmg * .8, o: 'fire', c: FIR }); } } }, run(e, q, dt) { q.n = (q.n || 0) - dt; if (q.n > 0) return; q.n = .13; q.i = (q.i || 0) + 1; for (let i = 0; i < 2; i++) spit(e, q.i * .37 + i * PI, 8, e.dmg * .45); } }
+};
+const KIT = { minotaur: ['triple', 'axe', 'gwave'], cyclops: ['leap', 'rocks', 'eye', 'gwave'], hydra: ['breath', 'acid', 'five'], griffin: ['dive', 'fan', 'gust'], titan: ['quake', 'spears', 'leap'], cronus: ['rings', 'scythe', 'slow'], cerberus: ['fire3', 'howl', 'triple'], magma: ['meteor', 'pools', 'axe'], demon: ['fbeam', 'hell', 'leap'] };
+const aim = e => p; // tuvākais dzīvais spēlētājs
+function act(e, id, tg, w) { const s = SKILL[id], q = e.an = { k: s.act, id, t: 0, w: w || s.w, d: s.d - s.w + (w || s.w), n: s.n_ || 1, ta: atan2(tg.x - e.x, tg.z - e.z) }; if (s.go) s.go(e, q, tg); if (e.rep === undefined) say(s.n); return q; }
+function bossAI(e, dt, tg, dx, dz, d) {
+  const still = e.stone > G.t, v0 = e.v * (still ? 0 : e.sl > 0 ? .5 : 1) * (e.rage ? 1.2 : 1); let v = 0, want = atan2(dx, dz); e.sl -= dt; e.fl -= dt; const q = e.an;
+  if (q) {
+    const s = SKILL[q.id] || {}; q.t += dt; if (s.pre && q.t < q.w) s.pre(e, q, dt, tg); if (q.t >= q.w && !q.hot) { q.hot = 1; if (s.hit) s.hit(e, q, tg); if (q.id === 'rage') { wave(e, { v: 17, c: RED, p: e.dmg * .6 }); sfx('boss', .2); shake = .9; } }
+    if (q.hot && s.run) s.run(e, q, dt, tg); if (s.face) want = s.face(q); else if (q.a !== undefined) want = q.a; else if (q.hot) want = q.ta; if (s.spin && q.hot && q.t < q.d - .3) want = (e.face || 0) + s.spin(q) * dt * 3;
+    if (q.t >= q.d) { e.an = null; e.ly = 0; if (s.end) s.end(e, q); if (e.rep === undefined && s.rep) e.rep = s.rep + (e.rage ? 1 : 0); if (e.rep > 0) { e.rep--; act(e, q.id, tg, q.w * .65); if (e.rep === 0) e.rep = -1; } else { e.rep = undefined; e.cd = (e.rage ? 1.1 : 1.9) - e.boss * .12; } }
+  } else {
+    e.cd -= dt * (still ? 0 : e.sl > 0 ? .6 : 1); v = d > e.r + 1.2 ? v0 * (d > 24 ? 2.1 : 1.15) : 0; if (!e.rage && e.hp < e.max * .5) { e.rage = 1; e.an = { k: 'roar', id: 'rage', t: 0, w: .7, d: 1.7, n: 1, ta: want }; say('The boss is angry!'); }
+    else if (e.cd < 0 && d < 36) { const l = KIT[e.k]; e.si = ((e.si === undefined ? floor(random() * l.length) : e.si) + 1) % l.length; act(e, l[e.si], tg); }
+  }
+  e.a += dt * (v ? max(2.4, v * 1.15) / e.s * 3.4 : .8); e.mv = (e.mv === undefined ? 0 : e.mv) + ((v ? 1 : 0) - (e.mv || 0)) * min(1, dt * 7); const df = atan2(sin(want - (e.face || 0)), cos(want - (e.face || 0))); e.face = (e.face || 0) + df * min(1, dt * (q ? 9 : 5));
+  e.x += (dx * v + e.kx) * dt; e.z += (dz * v + e.kz) * dt; const f = exp(-7 * dt); e.kx *= f; e.kz *= f; const m = hypot(e.x, e.z); if (m > R - 6) { e.x *= (R - 6) / m; e.z *= (R - 6) / m; }
+  for (const o of G.foes) if (o !== e && o.boss && !o.dead) { const x = e.x - o.x, z = e.z - o.z, g = hypot(x, z) || .1, w = (e.r + o.r) * 1.05; if (g < w && !(e.ly > 2)) { e.x += x / g * (w - g) * .1; e.z += z / g * (w - g) * .1; } }
+  const h0 = max(H(e.x, e.z), GFX.WL - .5); e.y += (h0 - e.y) * min(1, dt * 12); if (hypot(p.x - e.x, p.z - e.z) < e.r * .85 + .5 && p.y < e.y + 2.2 * e.s && !((e.ly || 0) > 2.6) && !e.dead) ouch(e.dmg, e);
+}
 function foes(dt) {
   grid.clear(); for (const e of G.foes) { const c = floor(e.x / 2.5) * 4096 + floor(e.z / 2.5); const l = grid.get(c); l ? l.push(e) : grid.set(c, [e]); }
   for (const e of G.foes) {
-    let dx = p.x - e.x, dz = p.z - e.z, d = hypot(dx, dz) || .01; dx /= d; dz /= d;
+    const tg = aim(e); let dx = tg.x - e.x, dz = tg.z - e.z, d = hypot(dx, dz) || .01; dx /= d; dz /= d;
     if (d > 52 && !e.boss) { const a = rnd(0, PI * 2), x = p.x + cos(a) * 30, z = p.z + sin(a) * 30; if (hypot(x, z) < R - 4) { e.x = x; e.z = z; } continue; }
     let v = e.v * (e.stone > G.t ? 0 : e.sl > 0 ? .45 : 1), mx = dx, mz = dz; e.sl -= dt; e.fl -= dt; e.cd -= dt; e.a += dt * v * 2.2; e.face = atan2(dx, dz);
     if (FOES[e.k].bow && !e.boss && !e.mini) { if (d < 13) v *= d < 8 ? -.7 : 0; if (e.cd < 0 && d < 20) { e.cd = 3.4; spit(e, atan2(dz, dx), 8.5, e.dmg); sfx('spit', .12); } }
     if (FOES[e.k].bomb) { if (d < 2.6 || e.st) { e.st += dt; v *= .15; if (e.st > .65) { boomAt(e.x, e.z, 3.4, 12, [.95, .85, .6]); if (hypot(p.x - e.x, p.z - e.z) < 3.6 && p.y - H(p.x, p.z) < 2) ouch(e.dmg); e.dead = true; burst(e.x, e.y + 1, e.z, 12, [.95, .9, .8]); } } }
     if (FOES[e.k].rush && !e.boss && !e.mini) { if (e.ru > 0) { e.ru -= dt; if (e.ru > .7) { v = 0; e.dx = dx; e.dz = dz; } else { v = 15; mx = e.dx; mz = e.dz; } } else if (e.cd < 0 && d < 13) { e.cd = rnd(4, 6); e.ru = 1.35; G.fx.push({ k: 'warn', e, t: 0, d: .6, r: e.r + 1 }); } }
+    if (e.boss && BOSS.has(e.k)) { G.boss = e.hp > 0 ? e : G.boss; bossAI(e, dt, tg, dx, dz, d); continue; }
     if (e.boss || e.mini) {
       const lv = e.boss || 0; if (e.st > 0) { e.st -= dt; if (e.st > .75) { v = 0; e.dx = dx; e.dz = dz; } else { v = 21; mx = e.dx; mz = e.dz; } }
       else if (e.cd < 0) { e.cd = max(2.2, 4.6 - lv * .5); if (e.turn = !e.turn) { e.st = 1.5; G.fx.push({ k: 'warn', e, t: 0, d: .75, r: e.r + 2.5 }); } else { const n = 8 + lv * 5; for (let i = 0; i < n; i++) spit(e, i / n * PI * 2 + e.a, 7 + lv, e.dmg * .5); sfx('spit'); if (lv > 1 && G.foes.length < 150) for (let i = 0; i < 5; i++) { const q = spawn(e.mn || 'gremlin'); q.x = e.x + rnd(-4, 4); q.z = e.z + rnd(-4, 4); } } }
@@ -472,7 +545,7 @@ function jump() { if (mode !== 'play') return; if (p.ground || p.coy > 0 || p.ju
 function move(dt) {
   let ix = inp.x, iy = inp.y; if (keys.size) { ix = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0); iy = (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0); }
   const m = min(1, hypot(ix, iy)), a = atan2(ix, -iy); let wx = 0, wz = 0; if (m > .1) { wx = -sin(yaw - a) * m; wz = -cos(yaw - a) * m; }
-  const wade = p.ground && p.y < GFX.WL - .1, run = 7.6 * S.spd * (G.buf.fast > 0 ? 1 + .45 * S.pmul : 1) * (wade ? .85 : 1) * (p.roll > 0 ? 2.1 : 1), sp = hypot(p.vx, p.vz), gx = H(p.x + .4, p.z) - H(p.x - .4, p.z), gz = H(p.x, p.z + .4) - H(p.x, p.z - .4), sl = inp.slide || keys.has('shift');
+  const wade = p.ground && p.y < GFX.WL - .1, run = 7.6 * S.spd * (G.buf.fast > 0 ? 1 + .45 * S.pmul : 1) * (wade ? .85 : 1) * (p.roll > 0 ? 2.1 : 1) * (p.slow > 0 ? .45 : 1), sp = hypot(p.vx, p.vz), gx = H(p.x + .4, p.z) - H(p.x - .4, p.z), gz = H(p.x, p.z + .4) - H(p.x, p.z - .4), sl = inp.slide || keys.has('shift');
   if (p.ground) {
     if (sl) {
       if (!p.slide) { p.slide = true; sfx('slide'); if (G.t - (p.lastS || -9) > 1.1 && sp > 2) { p.lastS = G.t; const k = min(1.55, 17 / sp); if (k > 1) { p.vx *= k; p.vz *= k; } } }
@@ -519,7 +592,7 @@ function idol(dt) {
 }
 function summon() {
   const o = G.idol, Q = TIERS[G.tier], n = 1 + G.midas; o.st = 1; o.c = 0; o.in = false; G.bossI = 9; const nm = [];
-  for (let i = 0; i < n; i++) { const b = (Q.s + i) % 3, [name, k, s, mn] = WORLDS[Q.w].boss[b], e = spawn(k, { ...BOSSES[Q.s], hp: BOSSES[Q.s].hp * (i ? .7 : 1), n: name, s: s * (i ? .85 : 1), m: mn, boss: Q.s + 1 }), a = o.ry + (i - (n - 1) / 2) * .9; e.x = o.x + sin(a) * 11; e.z = o.z + cos(a) * 11; e.y = H(e.x, e.z); e.last = true; e.loot = i ? 2 : 3; e.xp = 40; e.cd = 2 + i; nm.push(name); burst(e.x, e.y + 2, e.z, 24, [1, .3, .8]); }
+  for (let i = 0; i < n; i++) { const b = (Q.s + i) % 3, [name, k, s, mn] = WORLDS[Q.w].boss[b], e = spawn(k, { ...BOSSES[Q.s], hp: BOSSES[Q.s].hp * (i ? .7 : 1), n: name, s: s * (i ? .85 : 1), m: mn, boss: Q.s + 1 }), a = o.ry + (i - (n - 1) / 2) * .9; e.x = o.x + sin(a) * 11; e.z = o.z + cos(a) * 11; e.y = H(e.x, e.z); e.r *= .82; e.last = true; e.loot = i ? 2 : 3; e.xp = 40; e.cd = 2 + i; nm.push(name); burst(e.x, e.y + 2, e.z, 24, [1, .3, .8]); }
   G.fx.push({ k: 'boom', x: o.x, y: o.y, z: o.z, r: 12, t: 0, d: .7, c: [1, .3, .8] }); say(n > 1 ? `${n} bosses!` : nm[0] + '!'); sfx('boss', 0); shake = .9;
 }
 function clear() {
@@ -615,7 +688,7 @@ function say(t) { const m = $('msg'); m.textContent = t; m.style.opacity = 1; cl
 
 /* ---------- simulācijas solis ---------- */
 function step(dt) {
-  G.t += dt; G.inv -= dt; heal(S.regen * dt, 1); if (G.hp > S.hp) G.hp = max(S.hp, G.hp - 1.5 * dt); if (G.t - G.hitAt > 5) G.sh = min(S.shield, G.sh + S.shield * .3 * dt); auto(); move(dt); director(dt); foes(dt); arms(dt); shots(dt); helpers(dt); world(dt);
+  G.t += dt; G.inv -= dt; heal(S.regen * dt, 1); if (G.hp > S.hp) G.hp = max(S.hp, G.hp - 1.5 * dt); if (G.t - G.hitAt > 5) G.sh = min(S.shield, G.sh + S.shield * .3 * dt); auto(); move(dt); director(dt); foes(dt); hazards(dt); arms(dt); shots(dt); helpers(dt); world(dt);
   for (const b of G.bits) { b.t -= dt; b.vy -= 20 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; } G.bits = G.bits.filter(b => b.t > 0);
   for (const f of G.fx) f.t += dt; G.fx = G.fx.filter(f => f.t < f.d); for (const n of G.nums) n.t += dt; G.nums = G.nums.filter(n => n.t < .7);
   if (mode !== 'play') return; if (G.winT && (G.winT -= dt) <= 0) { G.winT = 0; finish(true); } else if (G.ask) { const k = G.ask; G.ask = 0; choose(k); } else if (G.gain.length) reveal(); else if (G.card) card(); else if (G.pend > 0) { G.pend--; choose(false); }
@@ -623,14 +696,33 @@ function step(dt) {
 
 /* ---------- zīmēšana ---------- */
 function bird(x, y, z, s) { const q = pools; for (let i = 0; i < 5; i++) q.flame.put(x + cos(i * 1.257) * .6 * s, y + 1.95 * s, z + sin(i * 1.257) * .6 * s, clock * 2 + i, .55 * s, (.6 + sin(clock * 11 + i * 2) * .14) * s, .55 * s); q.phoenix.put(x, y + (3.7 + sin(clock * 2) * .14) * s, z, sin(clock * .5) * .5, (.95 + sin(clock * 5) * .1) * s, .95 * s, .95 * s); }
+let rigs = []; const MENUB = [['minotaur', 'cyclops', 'hydra'], ['titan', 'cronus', 'griffin'], ['demon', 'cerberus', 'magma']].map(l => l.map((k, i) => ({ k, s: 2.5, a: i * 2, x: [-7.6, -1.2, 6.2][i], z: [-11, -13, -11.5][i], mv: 0 })));
+const sparks2 = e => burst(e.x + rnd(-1, 1) * e.r, e.y + rnd(.3, 2) * e.s, e.z + rnd(-1, 1) * e.r, 1, WD === 1 ? [.5, .7, 1] : [1, .4, .1]);
+const tintB = e => { const f = e.fl > 0 ? 1.9 : e.gone !== undefined ? 1.6 : 1; return e.stone > (G ? G.t : 0) ? [.7 * f, .72 * f, .7 * f] : e.sl > 0 ? [.55 * f, .85 * f, 1.5 * f] : e.rage ? [1.35 * f, .85 * f, .8 * f] : [f, f, f]; };
+/* briesmu zīmes un lieta, kas krīt vai deg */
+function drawHaz(q) {
+  const M_ = [];
+  for (const h of G.haz) {
+    const u = h.t - h.d, k = clamp(h.t / h.d, 0, 1), on = u >= 0, c = h.c, fin = clamp((h.on - u) * 5, 0, 1), pu = on ? fin : .75 + .25 * sin(h.t * 14), y = H(h.x, h.z);
+    if (h.k === 'c') { if (!on) M_.push([0, h.x, h.z, 0, h.r, h.r, k, 0, ...c, pu]); const w = -u; if (h.o && !on && w < .8) { const f = w * 26; if (h.o === 'bolt') { if (w < .16) q.beam.put(h.x, y + 11, h.z, 0, .3, 22, .3, 0, 0, .8, .95, 1.4); } else if (h.o === 'acid') q.ball.put(h.x, y + f + .5, h.z, 0, .4, .75, .4, 0, 0, .5, 1.3, .2); else { q.boulder.put(h.x + f * .25, y + f + .6, h.z - f * .2, h.x + w * 5, h.r * .42, undefined, undefined, w * 7, 0, ...(h.o === 'fire' ? [1.5, .6, .25] : [.62, .55, .5])); if (h.o === 'fire') for (let i = 0; i < 3; i++) q.flame.put(h.x + f * .25 + i * .3, y + f + .8 + i * .9, h.z - f * .2 - i * .2, i + h.t * 5, .8 - i * .2, 1.5, .8 - i * .2); } } }
+    if (h.k === 'l') { const L = h.both ? h.len : h.len / 2, x = h.x + (h.both ? 0 : sin(h.a) * L), z = h.z + (h.both ? 0 : cos(h.a) * L); if (!on || h.p) M_.push([1, x, z, h.a, h.w, L, k, 0, ...c, pu]); if (on && h.o === 'spear') for (let i = -L; i <= L; i += 2.1) { const X1 = x + sin(h.a) * i, Z1 = z + cos(h.a) * i, e = sin(min(1, u / h.on) * PI) * 3.4; q.spear.put(X1, H(X1, Z1) - .3, Z1, 0, .22, e, .22, .1 * sin(i), 0, 1.7, 1.35, .6); } }
+    if (h.k === 'n') { M_.push([2, h.x, h.z, h.a, h.r, h.r, k, h.h, ...c, on ? fin * .7 : pu]); if (on && h.on > .4) { const n = floor(14 + h.h * 34); for (let i = 0; i < n; i++) { const t = (clock * 1.7 + i * .618) % 1, b = h.a + (((i * .377) % 1) * 2 - 1) * h.h * .92, d = 2 + t * (h.r - 2), X1 = h.x + sin(b) * d, Z1 = h.z + cos(b) * d, s = (.45 + t * 1.1) * min(1, (1 - t) * 4) * fin, Y1 = max(H(X1, Z1), y) + (h.hy || 3) * (1 - t) * .8; if (c === VEN || c[1] > .9) q.ball.put(X1, Y1 + s * .3, Z1, 0, s * .55, undefined, undefined, 0, 0, .28, .75, .1); else q.flame.put(X1, Y1, Z1, b, s, s * 1.5, s, .7); } } }
+    if (h.k === 'g') { M_.push([2, h.x, h.z, h.a, h.r, h.r, on ? (u * 2) % 1 : k, h.h, ...c, on ? fin * .5 : pu * .7]); if (on) for (let i = 0; i < 12; i++) { const t = (clock * 1.4 + i * .618) % 1, b = h.a + (((i * .377) % 1) * 2 - 1) * h.h * .9, d = 2 + t * (h.r - 2), X1 = h.x + sin(b) * d, Z1 = h.z + cos(b) * d; q.tail.put(X1, H(X1, Z1) + 1 + (i % 4) * .6, Z1, b, .12, .12, 3.4, 0, 0, .7, .9, 1.2); } }
+    if (h.k === 'w' && on) { const rr = max(.6, h.v * u); M_.push([3, h.x, h.z, 0, rr, rr, 1, min(.9, 1.7 / rr), ...c, fin]); q.wall.put(h.x, y - .2, h.z, 0, rr, 1.15 * fin, rr, 0, 0, c[0] * .6, c[1] * .6, c[2] * .6); }
+    if (h.k === 'p' || h.k === 's') { if (!on) M_.push([0, h.x, h.z, 0, h.r, h.r, k, 0, ...c, pu]); else { const g = min(1, u * 5); M_.push([4, h.x, h.z, h.x, h.r * g, h.r * g, 1, 0, ...c, fin]); if (h.k === 'p') for (let i = 0; i < 3; i++) { const a = i * 2.1 + h.x, X1 = h.x + cos(a) * h.r * .55, Z1 = h.z + sin(a) * h.r * .55, t = (clock * .8 + i * .33) % 1; if (c[1] > .9) q.ball.put(X1, H(X1, Z1) + t * 1.4, Z1, 0, .32 * (1 - t) * fin, undefined, undefined, 0, 0, .4, 1, .2); else { const s = (.55 + sin(clock * 12 + i * 2) * .12) * fin; q.flame.put(X1, H(X1, Z1) - .1, Z1, a, s, s * 1.9, s); } } else { q.ring.put(h.x, y + 1 + sin(clock * 2) * .3, h.z, 0, h.r * .7, 1, h.r * .7, 0, 0, .5, .7, 1.4); for (let i = 0; i < 2; i++) q.beam.put(h.x + sin(clock * (i ? .4 : 2.4)) * 2, y + 1.4, h.z + cos(clock * (i ? .4 : 2.4)) * 2, clock * (i ? .4 : 2.4), .1, i ? 3 : 5, .1, PI / 2, 0, .7, .85, 1.4); } } }
+    if (h.k === 'b') { const a = h.a + (h.rot || 0) * max(0, u), L = h.both ? h.len : h.len / 2, x = h.x + (h.both ? 0 : sin(a) * L), z = h.z + (h.both ? 0 : cos(a) * L); M_.push([1, x, z, a, h.w, L, k, 0, ...c, on ? fin * .8 : pu]); if (on) { const Y0 = y + (h.hy || 1.5), w = h.w * (.62 + sin(clock * 40) * .06) * min(1, u * 8) * fin; for (const s of h.both ? [0, PI] : [0]) { const dn = atan2(Y0 - H(h.x + sin(a + s) * h.len, h.z + cos(a + s) * h.len) - .6, h.len); q.laser.put(h.x, Y0, h.z, a + s, w, w, h.len, dn, 0, ...c); q.laser.put(h.x, Y0, h.z, a + s, w * .45, w * .45, h.len, dn, 0, 1.6, 1.5, 1.3); for (let i = 0; i < 3; i++) { const l = ((clock * 1.3 + i * .33) % 1) * h.len, X1 = h.x + sin(a + s) * l, Z1 = h.z + cos(a + s) * l; q.flame.put(X1, H(X1, Z1), Z1, i, .4, .7, .4); } } } }
+  }
+  GFX.marks(M_);
+}
 function draw(dt) {
+  rigs = [];
   clock += dt; const menu = mode === 'menu', q = pools, sh = (x, z, r) => q.shadow.put(x, H(x, z) + .07, z, 0, r);
   if (menu) {
     hero.position.set(0, H(0, 0), 0); hero.rotation.set(0, .1 + spin + sin(clock * .5) * .15, 0); p.sq *= exp(-7 * dt); hero.position.y += max(0, p.sq) * 1.2; hero.visible = true; p.swing = 0;
     if (man) pose('wave', clock * 2.4, 0, dt); else { body.scale.set(1, 1 + sin(clock * 3) * .025, 1); body.position.y = 0; body.rotation.x = 0; footL.position.set(-.22, 0, 0); footR.position.set(.22, 0, 0); } sh(0, 0, .8);
-    const cast_ = [['goblin', 'skeleton', 'harpy', 'scorpion', 'mummy', 'gorgon', 'lion', 'wolf'], ['statue', 'cupid', 'harpy', 'griffin'], ['imp', 'skeleton', 'imp', 'drake', 'mummy', 'scorpion']][WD], big = [['minotaur', 'cyclops', 'hydra', 'cerberus'], ['titan', 'cronus', 'griffin', 'cyclops'], ['demon', 'cerberus', 'magma', 'drake']][WD].map((k, i) => [k, [-6.4, -1.4, 4.4, 8.6][i], [-9.5, -10.8, -10, -8][i], [2, 2.1, 2.2, 1.7][i]]);
+    const cast_ = [['goblin', 'skeleton', 'harpy', 'scorpion', 'mummy', 'gorgon', 'lion', 'wolf'], ['statue', 'cupid', 'harpy', 'griffin'], ['imp', 'skeleton', 'imp', 'drake', 'mummy', 'scorpion']][WD];
     for (let i = 0; i < 16; i++) { const row = floor(i / 8), x = (i % 8 - 3.5) * 2.4 + (row % 2) * 1.2, z = -4.8 - row * 1.9, k = cast_[(i * 3 + row) % cast_.length], y = H(x, z), j = max(0, sin(clock * 4.4 + i * 1.7)) * .25; q[k + (floor(clock * 3 + i * .7) & 1)].put(x, y + j, z, atan2(-x, -z + 3) * .55 + sin(clock + i) * .1, 1.05); sh(x, z, .7); }
-    for (const [k, x, z, s] of big) { const y = H(x, z); q[k + (floor(clock * 1.6 + x) & 1)].put(x, y + (k === 'dolphin' ? abs(sin(clock * 1.7)) * 1.4 : abs(sin(clock * 2 + x)) * .15), z, atan2(-x, -z + 2) * .8, s); sh(x, z, s); }
+    for (const o of MENUB[WD]) { o.y = H(o.x, o.z); o.face = atan2(-o.x, -o.z + 2) * .8; rigs.push(o); sh(o.x, o.z, 2.2); }
     const fy = H(FIRE.x, FIRE.z); q.camp.put(FIRE.x, fy, FIRE.z, 0, .62); bird(FIRE.x, fy, FIRE.z, .62);
     if (random() < dt * 14) sparks.push({ x: FIRE.x + rnd(-.3, .3), y: fy + 1, z: FIRE.z, t: 0, w: rnd(0, 6) }); for (const k of sparks) { k.t += dt; q.ball.put(k.x + sin(k.t * 3 + k.w) * .35, k.y + k.t * 1.5, k.z, 0, .035 * (1 - k.t / 2.2), undefined, undefined, 0, 0, 2.4, 1.5, .6); } sparks = sparks.filter(k => k.t < 2.1);
   } else {
@@ -643,6 +735,7 @@ function draw(dt) {
     const vis = G.foes, dist2 = e => (e.x - cam.position.x) ** 2 + (e.z - cam.position.z) ** 2;
     for (let pass = 0; pass < 2; pass++) { if (pass) for (const k in FOE_GEO) { q[k + 0].far = q[k + 0].n; q[k + 1].far = q[k + 1].n; }
     for (const e of vis) {
+      if (e.boss && BOSS.has(e.k)) { if (pass) { rigs.push(e); sh(e.x, e.z, e.r * 1.2 / (1 + (e.ly || 0) * .1)); q.ring.put(e.x, H(e.x, e.z) + .2, e.z, 0, e.r + .8, 1, e.r + .8, 0, 0, 1, e.rage ? .1 : .3, .2); if (e.rage && random() < dt * 14) sparks2(e); } continue; }
       const big = e.boss || e.mini, d2 = dist2(e); if ((d2 < 900 || !!big) === !!pass) continue; if (!big && !seen(e.x, e.z, 5)) continue;
       const j = FOES[e.k].fly ? .75 + sin(e.a * .22 + e.x * .1) * .3 : FOES[e.k].hop ? abs(sin(e.a * (FOES[e.k].hop > 1 ? .4 : .8))) * FOES[e.k].hop : abs(sin(e.a)) * .13, sw = FOES[e.k].bomb && e.st ? 1 + e.st * .8 : 1, s = e.s * sw, fl = e.fl > 0 ? 1.7 : 1, ice = e.sl > 0, st = e.stone > G.t;
       q[e.k + (floor(e.a * .55) & 1)].put(e.x, e.y + j * e.s, e.z, e.face || 0, s, s * (1 + sin(e.a * 2) * .05), s, (e.boss || e.mini) && e.st > 0 ? (e.st > .75 ? -.25 : .4) : 0, sin(e.a) * .1, (st ? .8 : ice ? .55 : e.fu ? e.fu > 10 ? 1.7 : 1.9 : e.el ? 1.5 : 1) * fl, (st ? .82 : ice ? .85 : e.fu ? e.fu > 10 ? .5 : .95 : e.el ? 1.25 : 1) * fl, (st ? .8 : ice ? 1.6 : e.fu ? e.fu > 10 ? 2.2 : .35 : e.el ? .6 : 1) * fl); sh(e.x, e.z, e.r * 1.05);
@@ -665,6 +758,7 @@ function draw(dt) {
       const t = f.t / f.d;
       if (f.k === 'boom') { const r = f.r * sqrt(t), k = 1 - t; q.ball.put(f.x, f.y + .5, f.z, 0, r * .8, undefined, undefined, 0, 0, f.c[0] * k, f.c[1] * k, f.c[2] * k); q.ring.put(f.x, f.y + .3, f.z, 0, r, 1, r, 0, 0, ...f.c); }
       if (f.k === 'dead') { const sq = 1 - t * t, X1 = f.x + f.vx * f.t, Z1 = f.z + f.vz * f.t; q[f.q].put(X1, H(X1, Z1), Z1, f.a, f.s * (1 + t * .55), f.s * max(.04, sq), f.s * (1 + t * .55), 0, 0, 1 + sq * .5, 1 + sq * .5, 1 + sq * .5); }
+      if (f.k === 'fall') { f.e.gone = f.t; rigs.push(f.e); if (random() < dt * 40) burst(f.e.x + rnd(-2, 2), f.e.y + rnd(0, 3), f.e.z + rnd(-2, 2), 2, FOES[f.e.k].c); }
       if (f.k === 'arc') q.arc.put(p.x, p.y + .9, p.z, PI / 2 - f.a, f.r * (.7 + t * .35), 1, f.r * (.7 + t * .35), 0, 0, 1, 1, .9);
       if (f.k === 'sweep') { const b = p.dir - t * PI * 2; for (let i = 0; i < 2; i++) q.arc.put(p.x, p.y + .8, p.z, b + i * .9, f.r * (1 - i * .06), 1, f.r * (1 - i * .06), 0, 0, 1, .62 - i * .2, .12); for (let i = 0; i < 6; i++) { const a = b - i * .22, k = .55 * (1 - t); q.flame.put(p.x + sin(a) * f.r * .85, p.y + .5, p.z + cos(a) * f.r * .85, a, k, k * 1.4, k); } q.ring.put(p.x, p.y + .3, p.z, 0, f.r * sqrt(t), 1, f.r * sqrt(t), 0, 0, 1, .9, .6); }
       if (f.k === 'slash') for (let i = 0; i < 2; i++) q.beam.put(f.x, f.y, f.z, f.a + i * 1.2, .1 * (1 - t), f.r * 2, .1 * (1 - t), PI / 2 - .5 + i, 0, 1, .3, .4);
@@ -695,7 +789,7 @@ function draw(dt) {
       { const v = clamp((hypot(c.x - p.x, c.z - p.z) - 14) / 16, 0, 1); if (v > .02) q.ray.put(c.x, c.y, c.z, 0, .75 * v, 26, .75 * v, 0, 0, a, b, d); } q.ring.put(c.x, c.y + .35, c.z, 0, CR, 1, CR, 0, 0, a, b, d); q.ring.put(c.x, c.y + .33, c.z, 0, CR - .4, 1, CR - .4, 0, 0, a * .5, b * .5, d * .5); if (c.c > 0) q.disc.put(c.x, c.y + .3, c.z, 0, CR * c.c, 1, CR * c.c, 0, 0, a, b, d);
     }
   }
-  for (const k in q) q[k].end();
+  if (!menu && G) drawHaz(q); else GFX.marks([]); BOSS.draw(rigs, dt, clock, tintB); for (const k in q) q[k].end();
   camera(dt, menu);
   let fire = null; if (!menu) {
     let bd = 26; for (const c of [G.hearth, ...G.camps]) if (c === G.hearth || c.c > 0 && !c.done) { const d = hypot(c.x - p.x, c.z - p.z); if (d < bd) { bd = d; fire = { x: c.x, y: c.y + 1.8, z: c.z, i: (c === G.hearth ? 2.6 : c.c * 2.6) * (1 + sin(clock * 13) * .12) }; } }
@@ -762,14 +856,14 @@ function camera(dt, menu) {
   if (menu || intro > 0) { mPos.set(sin(clock * .22) * .55 + (port ? .15 : 0), h0 + (port ? 1.55 : 1.45) + far * .5, (port ? 7.4 : 5.2) + far); mLook.set(port ? -.25 : screen === 'pick' ? .28 : 1.75, h0 + (port ? .3 : 1.1), 0); }
   if (menu) { cam.position.copy(mPos); cam.lookAt(mLook); const fv = port ? 62 : 56; if (cam.fov !== fv) { cam.fov = fv; cam.updateProjectionMatrix(); } return; }
   const v = clamp((p.sp - 8) / 18, 0, 1), dist = (port ? 14 : 11.5) + v * 3; camY += (p.y - camY) * min(1, dt * 9);
-  tilt += ((G && G.idol.st < 3 && G.idol.st !== 1 ? clamp((34 - hypot(G.idol.x - p.x, G.idol.z - p.z)) / 14, 0, 1) : 0) - tilt) * min(1, dt * 2.5); const pt = pitch * (1 - tilt * .6), ds = dist + tilt * 2; // pie statujas kamera paskatās augšup
+  tilt += ((G && G.idol.st < 3 && G.idol.st !== 1 ? clamp((34 - hypot(G.idol.x - p.x, G.idol.z - p.z)) / 14, 0, 1) : 0) - tilt) * min(1, dt * 2.5); const bs = G && G.boss && !G.boss.dead && BOSS.has(G.boss.k) ? clamp((44 - hypot(G.boss.x - p.x, G.boss.z - p.z)) / 14, 0, 1) : 0; bossT += (bs - bossT) * min(1, dt * 2.2); const tl = max(tilt, bossT), pt = pitch * (1 - tl * .5), ds = dist + tilt * 2 + bossT * 3.5; // pie statujas kamera paskatās augšup
   let x = p.x + sin(yaw) * cos(pt) * ds, z = p.z + cos(yaw) * cos(pt) * ds, y = camY + 1.6 + sin(pt) * ds; y = max(y, H(x, z) + 1.4);
-  shake *= exp(-6 * dt); const k = calm || save.noshake ? 0 : shake; cam.position.set(x + rnd(-k, k), y + rnd(-k, k), z + rnd(-k, k)); look.set(p.x, camY + 1.5 + tilt * 2.4, p.z);
+  shake *= exp(-6 * dt); const k = calm || save.noshake ? 0 : shake; cam.position.set(x + rnd(-k, k), y + rnd(-k, k), z + rnd(-k, k)); look.set(p.x, camY + 1.5 + tl * 2.6, p.z);
   if (intro > 0) { intro = max(0, intro - dt / 1.7); const u = 1 - intro, e = u * u * (3 - 2 * u); cam.position.lerpVectors(mPos, cam.position, e); cam.position.y += sin(u * PI) * 1.6; look.lerpVectors(mLook, look, e); }
   cam.lookAt(look);
   const fv = (port ? 68 : 58) + (calm ? 0 : v * 11); if (abs(cam.fov - fv) > .05) { cam.fov += (fv - cam.fov) * min(1, dt * 6); cam.updateProjectionMatrix(); }
 }
-let camY = 0;
+let camY = 0, bossT = 0;
 let LAND = chart(); function chart() { // kartes attēls no paša reljefa: ūdens, krasts, pļava, pakalni
   const n = 240, f = R * 2 / n, c = document.createElement('canvas'), x = c.getContext('2d'), im = x.createImageData(n, n), rgb = q => { const v = parseInt(q.slice(1), 16); return [v >> 16, v >> 8 & 255, v & 255]; }, C = MP.c.map(rgb), W3 = MP.water ? [70, 120, 70] : [[58, 130, 176], [236, 244, 255], [255, 120, 30]][WD], put = (i, r, g, b) => { im.data[i] = r; im.data[i + 1] = g; im.data[i + 2] = b; im.data[i + 3] = 255; }; c.width = c.height = n;
   for (let a = 0; a < n; a++) { let up = 0; for (let b = 0; b < n; b++) { const X1 = b * f - R, Z1 = a * f - R, i = (a * n + b) * 4; if (hypot(X1, Z1) > R - 2) { put(i, 29, 43, 51); continue; } const h = H(X1, Z1), l = clamp((h - up) * .13, -.22, .24); up = h; if (h < GFX.WL) put(i, ...W3); else if (path(X1, Z1) < 2.4) put(i, C[4][0] * 1.1, C[4][1] * 1.1, C[4][2] * 1.1); else { const k = clamp(h / 12, 0, 1); put(i, ...[0, 1, 2].map(q => min(255, (C[1][q] * .92 + (C[2][q] - C[1][q]) * k) * (1 + l)))); } } }
@@ -1081,5 +1175,5 @@ function loop(t) {
   if (mode === 'cine') cineStep(dt); if (mode === 'x') return; draw(mode === 'play' || mode === 'menu' || mode === 'cine' ? dt : .001);
 }
 setQ(); Promise.all([retro(), I18N.load(save.lang || I18N.guess())]).then(() => { for (const k in POWS) { const m = POWS[k].im = new Image(); m.src = (ICON[POWS[k].i].match(/href="([^"]+)/) || [])[1] || ''; } save.intro > 1 ? menu() : film(); online(); $('load').remove(); requestAnimationFrame(loop); });
-window.dumpis = { tongues, menu, heroes, worlds, unlocks, shop, vault, trophies, how, board, pause, finish, choose, gate, start, cineStep, scene, pools, save, film, scene_, give, teach, boost, own, get cine() { return cine; }, sale, settings, NET, pray, smash, H, power, addArm, slots, get turned() { return turned; }, get G() { return G; }, get S() { return S; }, get mode() { return mode; }, p, inp, step, start, jump, openChest, set yaw(v) { yaw = v; } };
+window.dumpis = { SKILL, KIT, act, haz, aim, summon, tongues, menu, heroes, worlds, unlocks, shop, vault, trophies, how, board, pause, finish, choose, gate, start, cineStep, scene, pools, save, film, scene_, give, teach, boost, own, get cine() { return cine; }, sale, settings, NET, pray, smash, H, power, addArm, slots, get turned() { return turned; }, get G() { return G; }, get S() { return S; }, get mode() { return mode; }, p, inp, step, start, jump, openChest, get yaw() { return yaw; }, set yaw(v) { yaw = v; } };
 }

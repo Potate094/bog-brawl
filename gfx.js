@@ -208,6 +208,24 @@ const GFX = (() => {
     if (ground) { grass.visible = w === 0 || !!m.grass; leaves.visible = !!m.leaves && q > 0; return; }
     ground = new THREE.Mesh(geo, groundMat()); ground.receiveShadow = true; scene.add(ground, water = makeWater(), grass = makeGrass(11000), leaves = makeLeaves(130), flies = makeFlies(50)); quality(q); grass.visible = w === 0 || !!m.grass; leaves.visible = !!m.leaves && q > 0;
   }
+  /* zīmes uz zemes: apļi, svītras, konusi un viļņi, kas precīzi seko reljefam (augstumu ņem no kartes tekstūras) */
+  const DN = 56, dA = new Float32Array(DN * 4), dB = new Float32Array(DN * 4), dC = new Float32Array(DN * 4); let deco = null;
+  function decals() {
+    const b = new THREE.PlaneGeometry(2, 2, 18, 18).rotateX(-Math.PI / 2), g = new THREE.InstancedBufferGeometry(); g.setIndex(b.index); g.setAttribute('position', b.attributes.position);
+    [['iA', dA], ['iB', dB], ['iC', dC]].forEach(([n, a]) => { const q = new THREE.InstancedBufferAttribute(a, 4); q.usage = THREE.DynamicDrawUsage; g.setAttribute(n, q); }); g.instanceCount = 0;
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: U, vertexShader: `attribute vec4 iA,iB,iC;varying vec2 v;varying vec4 vC;varying vec3 vB;varying float vK,vS;${MAPF}
+      void main(){v=position.xz;vC=iC;vB=iB.xyz;vK=iA.w;vS=iB.w;float s=sin(iA.z),c=cos(iA.z);vec2 q=v*iB.xy;q=vec2(q.x*c+q.y*s,q.y*c-q.x*s)+iA.xy;float y=max(mapAt(q).a,${WL})+.16;gl_Position=projectionMatrix*viewMatrix*vec4(q.x,y,q.y,1.);gl_Position.z-=.0016*gl_Position.w;}`,
+      fragmentShader: `varying vec2 v;varying vec4 vC;varying vec3 vB;varying float vK,vS;uniform float uT;void main(){float d=length(v),a=0.,k=vB.z;
+      if(vK<.5){if(d>1.)discard;a=.2+.32*step(d,k)+.6*smoothstep(.9,.96,d)+.35*smoothstep(.05,.0,abs(d-k));}
+      else if(vK<1.5){float e=max(abs(v.x),abs(v.y)),u=v.y*.5+.5;a=.2+.32*step(u,k)+.6*smoothstep(1.-.3*min(1.,1./vB.x),1.,abs(v.x))+.5*smoothstep(1.-.4/vB.y,1.,abs(v.y));}
+      else if(vK<2.5){float h=abs(atan(v.x,v.y));if(d>1.||h>vS)discard;a=.2+.32*step(d,k)+.6*smoothstep(.93,.97,d)+.6*smoothstep(vS-.05/max(d,.1),vS,h);}
+      else if(vK<3.5){float w=vS;if(d>1.||d<1.-w)discard;a=.95*smoothstep(1.-w,1.,d);}
+      else{if(d>1.)discard;float n=sin(v.x*9.+uT*1.7)*sin(v.y*8.-uT*1.3)*.5+.5;a=(.42+.35*n)*smoothstep(1.,.86,d)+.5*smoothstep(.12,.0,abs(d-.93));}
+      a=min(1.,a*1.35)*vC.a;gl_FragColor=vec4(vC.rgb*mix(.72,1.,smoothstep(.3,.9,a)),a);}` });
+    deco = new THREE.Mesh(g, m); deco.frustumCulled = false; deco.renderOrder = 1; deco.layers.set(1); scene.add(deco);
+  }
+  // l: [veids, x, z, leņķis, platums, garums, gatavība 0..1, papildu, r, g, b, stiprums]
+  function marks(l) { if (!deco) decals(); const n = Math.min(DN, l.length); for (let i = 0; i < n; i++) { const o = l[i], j = i * 4; dA[j] = o[1]; dA[j + 1] = o[2]; dA[j + 2] = o[3]; dA[j + 3] = o[0]; dB[j] = o[4]; dB[j + 1] = o[5]; dB[j + 2] = o[6]; dB[j + 3] = o[7]; dC[j] = o[8]; dC[j + 1] = o[9]; dC[j + 2] = o[10]; dC[j + 3] = o[11]; } const g = deco.geometry; g.instanceCount = n; deco.visible = n > 0; for (const k of ['iA', 'iB', 'iC']) g.attributes[k].needsUpdate = true; }
   const X = new V3().crossVectors(new V3(0, 1, 0), SUN).normalize(), Y = new V3().crossVectors(SUN, X), fo = new V3();
   // vai punkts var mest ēnu redzamajā ēnu laukumā
   const shade = (f, x, y, z) => { const a = x - f.x, b = y - f.y, c = z - f.z, d = a * SUN.x + b * SUN.y + c * SUN.z; return Math.abs(a * X.x + b * X.y + c * X.z) < 43 && Math.abs(a * Y.x + b * Y.y + c * Y.z) < 43 && d > -79 && d < 88; };
@@ -228,5 +246,5 @@ const GFX = (() => {
     const c = comp.uniforms; c.t.value = T.main.texture; c.bl.value = src.texture; c.vo.value = T.vol.texture; c.vp.value.set(1 / T.vol.width, 1 / T.vol.height); c.on.value.set(1, q > 0 ? 1 : 0); c.hurt.value = hurt; run(comp, T.ldr);
     fxaa.uniforms.t.value = T.ldr.texture; fxaa.uniforms.px.value.set(1 / T.ldr.width, 1 / T.ldr.height); run(fxaa, null);
   }
-  return { retro: v => { fxaa.uniforms.uR.value = v ? 1 : 0; }, WL, lin, mood, get night() { return U.uN.value; }, pbr, init, terrain, size, quality, render, shade, get q() { return q; }, info: () => gl.info };
+  return { marks, retro: v => { fxaa.uniforms.uR.value = v ? 1 : 0; }, WL, lin, mood, get night() { return U.uN.value; }, pbr, init, terrain, size, quality, render, shade, get q() { return q; }, info: () => gl.info };
 })();

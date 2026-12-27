@@ -405,13 +405,13 @@ function floor3(i) { return Math.floor(i / 3); }
 const WORLDS = [
   { n: 'Earth', d: 'A forest with a winding trail', css: '#7fd05a', arena: [['goblin', 'skeleton'], ['scorpion', 'mummy'], ['lion', 'wolf']],
     mini: [['Snaggle the Goblin King', 'goblin', 2.5], ['The Calydonian Boar', 'boar', 2.1], ['The Nemean Lion', 'lion', 1.8], ['Pan the Trickster', 'satyr', 2.4], ['Old Father Oak', 'treant', 1.8]],
-    boss: [['Asterion the Minotaur', 'minotaur', 2.4, 'goblin'], ['Brontes the Cyclops', 'cyclops', 2.9, 'skeleton'], ['The Hydra', 'hydra', 3.8, 'wolf']] },
+    boss: [['Asterion the Minotaur', 'minotaur', 3.3, 'goblin'], ['Brontes the Cyclops', 'cyclops', 3.8, 'skeleton'], ['The Hydra', 'hydra', 4.6, 'wolf']] },
   { n: 'Heaven', d: 'Marble, clouds and angry gods', css: '#ffe28a', cast: { statue: [0, 9], harpy: [15, 5], goose: [45, 1.5], cupid: [60, 3], storm: [80, 2.5], griffin: [105, 3], sphinx: [165, 2], gorgon: [140, 2], cyclops: [190, 1.6], lion: [230, 2], titan: [270, 1.8] }, arena: [['statue', 'harpy'], ['griffin', 'statue'], ['griffin', 'lion']],
     mini: [['The Marble Champion', 'statue', 2.5], ['Eros the Spoiled', 'cupid', 2.5], ['Boreas the North Wind', 'storm', 2.3], ['The Sphinx', 'sphinx', 1.8], ['Bronze Sentinel', 'titan', 1.7]],
-    boss: [['The Griffin King', 'griffin', 2.8, 'harpy'], ['Talos the Bronze Giant', 'titan', 2.8, 'statue'], ['Cronus the Titan', 'cronus', 3.4, 'griffin']] },
+    boss: [['The Griffin King', 'griffin', 4.2, 'harpy'], ['Talos the Bronze Giant', 'titan', 4, 'statue'], ['Cronus the Titan', 'cronus', 4.3, 'griffin']] },
   { n: 'Hell', d: 'Lava, demons and lost souls', css: '#ff6a3a', cast: { imp: [0, 9], skeleton: [10, 5], hellbat: [35, 3], scorpion: [45, 4], ghoul: [75, 3.5], bomber: [60, 2.5], mummy: [85, 2.5], cerberus: [110, 3], demon: [150, 2.5], archer: [180, 2], drake: [220, 1.8], magma: [260, 1.8] }, arena: [['imp', 'skeleton'], ['cerberus', 'mummy'], ['demon', 'cerberus']],
     mini: [['Skrix the Imp King', 'imp', 2.6], ['Night Wing', 'hellbat', 2.6], ['The Hungry Ghoul', 'ghoul', 2.4], ['The Bone Archer', 'archer', 2.4], ['The Molten Brute', 'magma', 1.7]],
-    boss: [['Cerberus', 'cerberus', 3, 'imp'], ['Surtr the Fire Giant', 'magma', 2.8, 'skeleton'], ['Baal the Demon King', 'demon', 3.4, 'cerberus']] }
+    boss: [['Cerberus', 'cerberus', 4.2, 'imp'], ['Surtr the Fire Giant', 'magma', 4.1, 'skeleton'], ['Baal the Demon King', 'demon', 4.6, 'cerberus']] }
 ];
 
 /* stāsts: [posma sākumā, ko saka Atlass, kad statuja pamostas, posma beigās] */
