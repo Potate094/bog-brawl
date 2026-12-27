@@ -8,6 +8,18 @@ Open `index.html` in a browser. There is nothing to build or install. An interne
 
 The online leaderboard works only in the claude.ai version. Everywhere else your best run is saved on your own device.
 
+## Apps
+
+Everything for the Android, Windows and iPhone apps is in `apps`. It needs Node 24. Run `npm ci` there first.
+
+| App | Command in `apps` | Result |
+| --- | --- | --- |
+| Android | `npm run android` | `android/app/build/outputs/apk/release/app-release.apk` |
+| Windows | `npm run exe` | `dist/BogBrawl.exe` |
+| iPhone | `npm run ios`, then open `ios/App/App.xcodeproj` in Xcode on a Mac | Runs on your iPhone after you pick your Apple account under Signing |
+
+The Apps workflow in the Actions tab builds and starts all three. The Android signing key is not in this repository: without `apps/signing.properties` the APK gets a test key and cannot update an app signed with the real one.
+
 ## Files
 
 | File | What is inside |
@@ -19,4 +31,5 @@ The online leaderboard works only in the claude.ai version. Everywhere else your
 | `gfx.js` | Lighting, water, colours, effects |
 | `audio.js` | Music and sounds, all made in code |
 | `world0.jpg` to `world2.jpg` | Pictures for the world page |
+| `apps` | Android, Windows and iPhone apps |
 | `three.min.js` | [three.js](https://threejs.org) r128, MIT licence |

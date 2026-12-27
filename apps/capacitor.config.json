@@ -1,0 +1,20 @@
+{
+  "appId": "com.bogbrawl.game",
+  "appName": "Bog Brawl",
+  "webDir": "www",
+  "backgroundColor": "#0b0908",
+  "zoomEnabled": false,
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "disable",
+      "hidden": true
+    }
+  }
+}

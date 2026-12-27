@@ -1,0 +1,27 @@
+{
+  "name": "bog-brawl-apps",
+  "productName": "Bog Brawl",
+  "version": "1.0.0",
+  "description": "Bog Brawl as an app for Android, Windows and iPhone",
+  "author": "Bog Brawl",
+  "private": true,
+  "main": "electron/main.js",
+  "scripts": {
+    "prepare-www": "node prepare.mjs",
+    "desktop": "node prepare.mjs && electron .",
+    "exe": "node prepare.mjs && node build-exe.mjs",
+    "android": "node prepare.mjs && cap sync android && cd android && ./gradlew assembleRelease",
+    "ios": "node prepare.mjs ios && cap sync ios"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1"
+  }
+}
