@@ -1,9 +1,10 @@
 {
-const $ = id => document.getElementById(id), { sin, cos, PI, hypot, min, max, random, floor, atan2, sqrt, exp, abs, ceil } = Math;
+const $ = id => document.getElementById(id), { sin, cos, PI, hypot, min, max, floor, atan2, sqrt, exp, abs, ceil } = Math;
+let rng = Math.random; const random = () => rng(), seeded = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const rnd = (a, b) => a + random() * (b - a), pick = a => a[floor(random() * a.length)], clamp = (v, a, b) => min(b, max(a, v));
 const PC = !matchMedia('(pointer:coarse)').matches, DESK = /Electron/.test(navigator.userAgent); // dators; datora lietotne
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const R = 105;                                   // pasaules rādiuss
+const R = 160;                                   // pasaules rādiuss
 
 /* ---------- saglabāšana ---------- */
 let save = { gold: 0, own: [], hero: 0, hid: 'raider', shop: {}, gems: 0, ws: 2, bs: 2, a: {}, n: {}, m: {}, wh: {}, best: 0, wins: 0, mute: 0 };
@@ -49,26 +50,24 @@ GFX.init(gl, scene); cam.layers.enable(1);           // 1. slānis: viss, kas ne
 const mat = GFX.pbr({ key: 'h', bump: .03, scale: .9, rough: .7, glow: .12, rim: [.5, .8, 1] }), matI = GFX.pbr({ key: 'i', bump: .06, scale: .55, rough: .5 }), matT = GFX.pbr({ key: 't', bump: .1, scale: .35, rough: .8, tree: 1 });
 const matGold = GFX.pbr({ key: 'g', metal: 1, rough: .25, bump: .01, glow: .25 }), matGem = GFX.pbr({ key: 'm', rough: .12, bump: 0, glow: 1.5 });
 
-let WD = 0; // pasaule: 0 Zeme, 1 Debesis, 2 Elle
-const HILLS = [[[42, 28, 13, 15], [-48, 20, 11, 14], [-20, -52, 14, 17], [55, -40, 10, 13], [5, 66, 9, 14], [-66, -34, 9, 12]], [[-40, 34, 15, 13], [46, 12, 12, 12], [18, -56, 16, 14], [-58, -30, 11, 12], [30, 64, 10, 13], [70, -30, 9, 11]], [[36, -36, 14, 12], [-36, -42, 12, 12], [-52, 30, 15, 14], [44, 44, 13, 13], [-4, 70, 11, 12], [72, 2, 10, 11]]];
+let WD = 0, ST = 0, MP = MAPS.list[0]; // pasaule: 0 Zeme, 1 Debesis, 2 Elle
 // taka: divi līkloči cauri vidum un loks apkārt; atgriež attālumu līdz takas vidum
-function path(x, z) { const a = WD * 2.1; return min(abs(x - (sin(z * .055 + a) - sin(a)) * 13) * .9, abs(z - (sin(x * .05 + 1 + a) - sin(1 + a)) * 12) * .9, abs(hypot(x, z) - 60 - sin(atan2(z, x) * 3 + a) * 5)); }
+function path(x, z) { const a = WD * 2.1 + ST * 1.3, d = hypot(x, z), t = atan2(z, x); return min(abs(x - (sin(z * .055 + a) - sin(a)) * 13) * .9, abs(z - (sin(x * .05 + 1 + a) - sin(1 + a)) * 12) * .9, abs(d - 60 - sin(t * 3 + a) * 5), abs(d - 116 - sin(t * 4 + a * 2) * 7)); }
 function H(x, z) {
-  const d = hypot(x, z), k = clamp((d - 4) / 18, 0, 1), s = WD * 40;
-  let h = (2.6 * sin((x + s) * .045 + 1) * cos((z - s) * .05) + 1.7 * sin((x + s) * .09 + z * .07) + .4 * sin(x * .2) * cos(z * .23)) * k;
-  for (const [a, b, t, w] of HILLS[WD]) h += t * exp(-((x - a) ** 2 + (z - b) ** 2) / (w * w));
+  const d = hypot(x, z); let h = MP.h(x, z), q0 = -1; if (d < 22) { const k = clamp((d - 4) / 18, 0, 1); h *= k * k * (3 - 2 * k); }
+  if (MP.flatPath && h > .4) { q0 = path(x, z); if (q0 < 11) { const u = clamp((11 - q0) / 5, 0, 1); h += (.4 - h) * u * u * (3 - 2 * u); } } // kanjonos taka iet pa ieleju
   if (h < -2.2) h = -2.2 - (1 - exp((h + 2.2) * .7)) * 1.15; // ezeri, mākoņu bedres vai lava
   if (h < -1.4) { const q = path(x, z); if (q < 7) { const u = clamp((7 - q) / 4, 0, 1); h += (-1.4 - h) * u * u * (3 - 2 * u); } } // taka vienmēr sausa
   return d > R - 5 ? h - (d - R + 5) ** 2 * .06 : h;
 }
-const LANDC = [['#5c7a3c', '#5f9440', '#86ab54', '#467f3a', '#a8794a'], ['#a8c4ec', '#dfe6f2', '#f4f6fa', '#b8cdf0', '#d9c594'], ['#2c222c', '#40303a', '#5a4048', '#342834', '#a08878']], landG = new THREE.PlaneGeometry(260, 260, 150, 150).rotateX(-PI / 2);
+const landG = new THREE.PlaneGeometry(380, 380, 220, 220).rotateX(-PI / 2);
 function land() {
-  const g = landG, p = g.attributes.position, c = [], t = new THREE.Color(), [lo, mid, hi, moss, trail] = LANDC[WD].map(q => new THREE.Color(q));
+  const g = landG, p = g.attributes.position, c = [], t = new THREE.Color(), [lo, mid, hi, moss, trail] = MP.c.map(q => new THREE.Color(q));
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i), y = H(x, z); p.setY(i, y);
     t.copy(mid).lerp(y < 1 ? lo : hi, clamp(abs(y - 1) / (y < 1 ? 5 : 10), 0, 1)).lerp(moss, clamp(sin(x * .13) * cos(z * .11 + 2) * 1.3, 0, .75)).lerp(trail, clamp((3.1 - path(x, z)) / 1.3, 0, 1)).multiplyScalar(.985 + random() * .03); t.convertSRGBToLinear(); c.push(t.r, t.g, t.b);
   }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); p.needsUpdate = true; g.computeVertexNormals(); GFX.terrain(g, WD);
+  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); p.needsUpdate = true; g.computeVertexNormals(); GFX.terrain(g, WD, MP);
 }
 land();
 
@@ -101,7 +100,7 @@ const outline = (P, m) => { const o = P.o = new THREE.InstancedMesh(smoothN(P.m.
 const matE = GFX.pbr({ key: 'e', bump: .04, scale: .55, rough: .6, glow: .13, rim: [1, .5, .3] }), matS = GFX.pbr({ key: 's', bump: .02, scale: .55, rough: .4, glow: .55, rim: [1, .9, .6] });
 for (const k in FOE_GEO) FOE_GEO[k].forEach((g, i) => outline(pools[k + i] = new Pool(g, 130, matE), hFoe));
 const SHOT = ['missile', 'fireball', 'frost', 'skull', 'bat', 'potion', 'pike', 'hammer', 'scythe', 'pea', 'needle', 'cone', 'cheese', 'nut', 'bee', 'bones', 'spore', 'arrow', 'fist', 'jav'];
-for (const k in TINY_GEO) pools[k + '_'] = new Pool(TINY_GEO[k], { gem: 260, bit: 240, pot: 64, stem: 64, bloom: 64, spore: 120, needle: 120, pea: 130 }[k] || 60, { gem: matGem, coin: matGold, dia: matGem, net: matS, heart: matS, magnet: matS }[k] || (SHOT.includes(k) ? matS : matI)); for (const k of SHOT) outline(pools[k + '_'], k === 'spore' ? hBad : hShot);
+for (const k in TINY_GEO) pools[k + '_'] = new Pool(TINY_GEO[k], { gem: 260, bit: 240, pot: 130, stem: 130, bloom: 130, spore: 120, needle: 120, pea: 130 }[k] || 60, { gem: matGem, coin: matGold, dia: matGem, net: matS, heart: matS, magnet: matS }[k] || (SHOT.includes(k) ? matS : matI)); for (const k of SHOT) outline(pools[k + '_'], k === 'spore' ? hBad : hShot);
 pools.tail = new Pool(new THREE.CylinderGeometry(0, 1, 1, 6, 1, true).translate(0, .5, 0).rotateX(-PI / 2), 160, glow(.5, '#fff', 1, 1.6));
 pools.ray = new Pool(new THREE.CylinderGeometry(1, 1.25, 1, 14, 1, true).translate(0, .5, 0), 40, glow(.16, '#fff', 1, 1.5));
 pools.shadow = new Pool(new THREE.CircleGeometry(1, 12).rotateX(-PI / 2), 260, glow(.22, '#34182b'));
@@ -110,7 +109,7 @@ pools.disc = new Pool(new THREE.CircleGeometry(1, 30).rotateX(-PI / 2), 40, glow
 pools.ball = new Pool(new THREE.SphereGeometry(1, 12, 9), 40, glow(.42, '#fff', 1, 1.5));
 pools.beam = new Pool(new THREE.CylinderGeometry(1, .5, 1, 5), 50, glow(.95, '#fff', 0, 9));
 pools.arc = new Pool(new THREE.RingGeometry(.55, 1, 20, 1, PI / 2 - 1.1, 2.2).rotateX(PI / 2), 8, glow(.75, '#fff', 0, 1.5));
-pools.chest = new Pool(WORLD_GEO.chest, 20); for (const k of ['tbox', 'tlid']) outline(pools[k] = new Pool(WORLD_GEO[k], 8, matS), hShot); for (const k of ['well', 'fight', 'greed']) pools['t_' + k] = new Pool(WORLD_GEO['t_' + k], 6); for (const k of ['owl', 'horse', 'apple', 'sisy', 'scroll', 'digx']) outline(pools['x_' + k] = new Pool(WORLD_GEO[k], 2, matS), hShot); outline(pools.crown = new Pool(WORLD_GEO.crown, 12, matS), hShot); pools.orb = new Pool(WORLD_GEO.orb, 24, matS);
+pools.chest = new Pool(WORLD_GEO.chest, 40); for (const k of ['tbox', 'tlid']) outline(pools[k] = new Pool(WORLD_GEO[k], 8, matS), hShot); for (const k of ['well', 'fight', 'greed']) pools['t_' + k] = new Pool(WORLD_GEO['t_' + k], 14); for (const k of ['owl', 'horse', 'apple', 'sisy', 'scroll', 'digx']) outline(pools['x_' + k] = new Pool(WORLD_GEO[k], 2, matS), hShot); outline(pools.crown = new Pool(WORLD_GEO.crown, 12, matS), hShot); pools.orb = new Pool(WORLD_GEO.orb, 24, matS);
 pools.camp = new Pool(WORLD_GEO.brazier, 2); pools.atlas = new Pool(WORLD_GEO.atlas, 1); pools.globe = new Pool(WORLD_GEO.globe, 1); pools.gate = new Pool(new THREE.CircleGeometry(1, 40), 4, glow(.5, '#fff', 1, 1.6)); pools.phoenix = new Pool(WORLD_GEO.phoenix, 2, matS); for (const k of ['zap', 'swords', 'eye']) outline(pools[k + 'S'] = new Pool(WORLD_GEO[k], 8, matS), hShot);
 pools.flame = new Pool(WORLD_GEO.flame, 190, new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(2.6, 1.7, 1.3) }));
 
@@ -118,37 +117,46 @@ pools.flame = new Pool(WORLD_GEO.flame, 190, new THREE.MeshBasicMaterial({ verte
 const cells = new Map(), key = (x, z) => floor((x + 200) / 6) * 1000 + floor((z + 200) / 6);
 let flora = [];
 function plantAll() {
-  for (const f of flora) { scene.remove(f.mesh); f.mesh.dispose(); } flora = []; cells.clear(); let seed = 7 + WD * 13; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const f of flora) { scene.remove(f.mesh); f.mesh.dispose(); } flora = []; cells.clear(); let seed = 7 + WD * 13 + ST * 101; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   // katram augam sava matrica; plants() katru kadru bufera sākumā saliek tikai redzamos
-  const field = (kind, n, shadow) => { const mesh = new THREE.InstancedMesh(WORLD_GEO[kind], matT, n), f = { mesh, l: [], shadow }; mesh.frustumCulled = false; mesh.castShadow = shadow; mesh.receiveShadow = true; scene.add(mesh); flora.push(f); return f; };
-  const add = (kind, n, sc, rad) => {
+  const field = (kind, n, shadow, leaf) => { const mesh = new THREE.InstancedMesh(MAPS.geo(kind, leaf), matT, n), f = { mesh, l: [], shadow }; mesh.frustumCulled = false; mesh.castShadow = shadow; mesh.receiveShadow = true; scene.add(mesh); flora.push(f); return f; };
+  const marks = [], put = t => { const c = key(t.x, t.z); cells.has(c) ? cells.get(c).push(t) : cells.set(c, [t]); };
+  // lielie objekti: tālu cits no cita, prom no takas, ar vairākām sadursmju vietām
+  for (const [kind, n, sc, rad, hit] of MP.big) {
     const f = field(kind, n, true);
     for (let i = 0; i < n; i++) {
-      let x, z; do { const a = r() * PI * 2, d = sqrt(r()) * (R - 3); x = cos(a) * d; z = sin(a) * d; } while (hypot(x, z) < 13 || path(x, z) < 4.6 || kind !== 'rock' && H(x, z) < GFX.WL + .3);
-      const s = sc[0] + r() * (sc[1] - sc[0]), t = { x, z, s, ry: r() * 6, r: rad * s, tall: kind !== 'rock', mesh: f.mesh, m: new Float32Array(16) }; f.l.push(t); setTree(t); const c = key(x, z); cells.has(c) ? cells.get(c).push(t) : cells.set(c, [t]);
+      let x, z, g = 0, ok; do { const a = r() * PI * 2, d = 20 + sqrt(r()) * (R - 32); x = cos(a) * d; z = sin(a) * d; const y = H(x, z); ok = path(x, z) > rad * .7 + 2.5 && y > GFX.WL + (kind === 'hut' ? -.9 : .25) && !marks.some(m => hypot(m.x - x, m.z - z) < m.r + rad + 7) && max(...[0, 1, 2, 3].map(q => abs(H(x + cos(q * 1.571) * rad * .6, z + sin(q * 1.571) * rad * .6) - y))) < (g > 150 ? 3.2 : 1.5); } while (!ok && g++ < 260); if (!ok) continue;
+      const s = sc[0] + r() * (sc[1] - sc[0]), ry = r() * 6.28, t = { x, z, s, ry, r: 0, tall: true, big: 1, mesh: f.mesh, m: new Float32Array(16) }, c = cos(ry), q = sin(ry); marks.push({ x, z, r: rad * s }); f.l.push(t); setTree(t);
+      for (const [a, b, w] of hit) put({ x: x + (a * c + b * q) * s, z: z + (b * c - a * q) * s, r: w * s, s: s * 2, tall: true });
+    }
+  }
+  const add = (kind, n, sc, rad, leaf, wet) => {
+    const f = field(kind, n, true, leaf);
+    for (let i = 0; i < n; i++) {
+      let x, z; do { const a = r() * PI * 2, d = sqrt(r()) * (R - 3); x = cos(a) * d; z = sin(a) * d; } while (hypot(x, z) < 13 || path(x, z) < 4.6 || H(x, z) < GFX.WL + (wet ? -.75 : kind === 'rock' ? -.6 : .3) || marks.some(m => hypot(m.x - x, m.z - z) < m.r + rad * 2));
+      const s = sc[0] + r() * (sc[1] - sc[0]), t = { x, z, s, ry: r() * 6, r: rad * s, tall: kind !== 'rock', mesh: f.mesh, m: new Float32Array(16) }; f.l.push(t); setTree(t); put(t);
     }
   };
   // sīkie augi bez sadursmēm; ok(h) nosaka, kādā augstumā aug
-  const deco = (kind, n, sc, ok, y0, shadow) => {
-    const f = field(kind, n, shadow); if (kind !== 'reed') f.mesh.layers.set(1); let cx = 0, cz = 0, left = 0;
+  const OK = { dry: h => h > GFX.WL + .4, high: h => h > 0, reed: h => h > GFX.WL - .5 && h < GFX.WL + .15, lily: h => h < GFX.WL - .4, cloud: h => h > GFX.WL - .3 };
+  const deco = (kind, n, sc, rule, shadow = false, leaf) => {
+    const ok = OK[rule], y0 = rule === 'lily' ? GFX.WL + .03 : undefined, f = field(kind, n, shadow, leaf); if (kind !== 'reed') f.mesh.layers.set(1); let cx = 0, cz = 0, left = 0;
     for (let i = 0; i < n; i++) { let x, z, g = 0; do { if (left-- <= 0 || g > 6) { const a = r() * PI * 2, d = sqrt(r()) * (R - 2); cx = cos(a) * d; cz = sin(a) * d; left = 5 + r() * 9; g = 0; } g++; x = cx + (r() - .5) * 7; z = cz + (r() - .5) * 7; } while (!ok(H(x, z)) || path(x, z) < 3.2 || hypot(x, z) < 6 || hypot(x, z) > R);
       const s = sc[0] + r() * (sc[1] - sc[0]); D.position.set(x, y0 === undefined ? H(x, z) - .04 : y0 + r() * .015, z); D.rotation.set(0, r() * 6.28, 0); D.scale.setScalar(s); D.updateMatrix(); f.l.push({ x, z, s, m: new Float32Array(D.matrix.elements) }); }
   };
-if (WD === 0) {
-    deco('fern', 90, [.7, 1.4], h => h > GFX.WL + .5, undefined, true); deco('heather', 100, [.7, 1.3], h => h > 0, undefined, false); deco('reed', 130, [.8, 1.35], h => h > GFX.WL - .5 && h < GFX.WL + .15, undefined, false); deco('lily', 50, [.8, 1.6], h => h < GFX.WL - .4, GFX.WL + .03, false);
-    add('spruce', 105, [.9, 1.6], .45); add('oak', 85, [.9, 1.5], .42); add('birch', 22, [.9, 1.4], .38); add('rock', 22, [.7, 1.4], 1.2);
-  } else if (WD === 1) { deco('puff', 110, [.8, 2.4], h => h > GFX.WL - .3, undefined, false); add('column', 48, [.8, 1.2], .6); add('cypress', 46, [.9, 1.5], .45); }
-  else { deco('skulls', 60, [.8, 1.5], h => h > GFX.WL + .3, undefined, false); add('spike', 58, [.8, 1.6], .75); add('dead', 40, [.9, 1.4], .35); }
+  if (window.dumpis) window.MARKS = marks;
+  for (const q of MP.add) add(...q);
+  for (const q of MP.deco) deco(...q);
 }
 plantAll();
-function setWorld(w) { if (w === WD) return; WD = w; land(); plantAll(); LAND = chart(); }
+function setWorld(w, s = 0) { if (w === WD && s === ST) return; WD = w; ST = s; MP = MAPS.list[w * 3 + s]; land(); plantAll(); LAND = chart(); }
 function setTree(t) { D.position.set(t.x, H(t.x, t.z) - .15, t.z); D.rotation.set(0, t.ry, 0); D.scale.set(t.s, t.s, t.s); D.updateMatrix(); t.m.set(D.matrix.elements); }
 const eyeM = new THREE.Matrix4(), eyeF = new THREE.Frustum();
 function plants() { // tikai sānu un tuvā plakne: ūdens spogulī redz arī to, kas ir virs ekrāna malas
   cam.updateMatrixWorld(); eyeF.setFromProjectionMatrix(eyeM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const [a, b, , , , c] = eyeF.planes, e = cam.position;
   for (const f of flora) {
-    const u = f.mesh.instanceMatrix, o = u.array, far = f.shadow ? 155 : 100; let n = 0;
-    for (const t of f.l) { const y = t.m[13] + 3, r = -9 * t.s, on = q => q.normal.x * t.x + q.normal.y * y + q.normal.z * t.z + q.constant > r; if (hypot(t.x - e.x, t.z - e.z) < far && on(a) && on(b) && on(c) || f.shadow && GFX.shade(focus, t.x, y, t.z)) o.set(t.m, n++ * 16); }
+    const u = f.mesh.instanceMatrix, o = u.array, far = f.shadow ? 128 : 70; let n = 0;
+    for (const t of f.l) { const y = t.m[13] + 3, r = (t.big ? -13 : -9) * t.s, on = q => q.normal.x * t.x + q.normal.y * y + q.normal.z * t.z + q.constant > r; if (hypot(t.x - e.x, t.z - e.z) < far && on(a) && on(b) && on(c) || f.shadow && GFX.shade(focus, t.x, y, t.z)) o.set(t.m, n++ * 16); }
     f.mesh.count = n; f.mesh.visible = n > 0; u.updateRange.count = n * 16; u.needsUpdate = true;
   }
 }
@@ -190,12 +198,12 @@ function reset(demo) {
   G = { tier: demo ? 0 : tier(), gain: [], sh: S.shield, hitAt: -9, still: 0, mi: 0, eggs: [], wish: 0, bk: 0, id: h.id, pals: [], breath: 0, t: 0, hp: S.hp, lvl: 1, xp: 0, need: 4, kills: 0, gold: 0, foes: [], shots: [], zones: [], pw: 4, bad: [], drops: [], bits: [], fx: [], nums: [], arms: [], pas: {}, items: [], chests: [], camps: [], bossI: 0, midas: 0, swarm: 0, sw: 0, boss: null, inv: 0, spawn: 0, wave: 0, opened: 0, pend: 0, rr: 2, won: false, endless: 0, pots: [], broke: 0, gems: 0, sum: 0, got: [], buf: {}, med: 0, px: {}, fu: 0, fs: 0 };
   Object.assign(p, { x: 0, y: H(0, 0), z: 0, vx: 0, vz: 0, vy: 0, dir: 0, ground: true, jumps: 0, slide: false, roll: 0 });
   addArm(h.w);
-  const spot = (a, b, big) => { for (let i = 0; i < 300; i++) { const an = rnd(0, PI * 2), d = rnd(a, b), x = cos(an) * d, z = sin(an) * d; let ok = H(x, z) > GFX.WL + .3; if (big) { const q = path(x, z); if (q < (big > 1 ? 6.5 : 5.5) || q > (big > 1 ? 11 : 9) || max(...[0, 1, 2, 3].map(i => abs(H(x + cos(i * 1.571) * 3, z + sin(i * 1.571) * 3) - H(x, z)))) > 1.5) ok = false; } near(x, z, t => { if (hypot(t.x - x, t.z - z) < (big > 1 ? 7.5 : big ? 5 : 3)) ok = false; }); for (const o of [...G.chests, ...G.camps, ...(G.idol ? [G.idol] : [])]) if (hypot(o.x - x, o.z - z) < (big || o === G.idol ? 18 : 12)) ok = false; if (ok) return { x, z, y: H(x, z) }; } const x = rnd(-60, 60), z = rnd(-60, 60); return { x, z, y: H(x, z) }; };
-  setWorld(TIERS[G.tier].w); p.y = H(0, 0); G.chests.push({ x: 5, z: -9, y: H(5, -9), ry: -.5 }); G.hearth = { ...FIRE, y: H(FIRE.x, FIRE.z) }; G.idol = { ...spot(44, 66, 2), c: 0, st: 0, t: 0 }; G.idol.ry = atan2(-G.idol.x, -G.idol.z);
-  for (let i = 0; i < 12; i++) { const e = spawn(WORLDS[WD].arena[0][0]); e.x = (i % 6 - 2.5) * 3.2; e.z = -17 - floor(i / 6) * 3.5; e.y = H(e.x, e.z); } for (let i = 0; i < 13; i++) G.chests.push({ ...spot(20, 92), ry: rnd(0, 6) });
-  for (let i = 0; i < 9; i++) G.camps.push({ ...spot(i ? 28 : 18, i ? 88 : 30, 1), ry: rnd(0, 6.28), c: 0, k: ['well', 'greed', 'well', 'fight', 'well', 'well', 'fight', 'greed', 'well'][i] });
+  const spot = (a, b, big) => { for (let i = 0; i < 300; i++) { const an = rnd(0, PI * 2), d = rnd(a, b), x = cos(an) * d, z = sin(an) * d; let ok = H(x, z) > GFX.WL + .3; if (big) { const q = path(x, z); if (q < (big > 1 ? 6.5 : 5.5) || q > (big > 1 ? 11 : 9) || max(...[0, 1, 2, 3].map(i => abs(H(x + cos(i * 1.571) * 3, z + sin(i * 1.571) * 3) - H(x, z)))) > 1.5) ok = false; } near(x, z, t => { if (hypot(t.x - x, t.z - z) < (big > 1 ? 7.5 : big ? 5 : 3)) ok = false; }); for (const o of [...G.chests, ...G.camps, ...(G.idol ? [G.idol] : [])]) if (hypot(o.x - x, o.z - z) < (big || o === G.idol ? 18 : 12)) ok = false; if (ok) return { x, z, y: H(x, z) }; } const x = rnd(-90, 90), z = rnd(-90, 90); return { x, z, y: H(x, z) }; };
+  setWorld(TIERS[G.tier].w, TIERS[G.tier].s); p.y = H(0, 0); G.chests.push({ x: 5, z: -9, y: H(5, -9), ry: -.5 }); G.hearth = { ...FIRE, y: H(FIRE.x, FIRE.z) }; G.idol = { ...spot(62, 96, 2), c: 0, st: 0, t: 0 }; G.idol.ry = atan2(-G.idol.x, -G.idol.z);
+  for (let i = 0; i < 12; i++) { const e = spawn(WORLDS[WD].arena[0][0]); e.x = (i % 6 - 2.5) * 3.2; e.z = -17 - floor(i / 6) * 3.5; e.y = H(e.x, e.z); } for (let i = 0; i < 26; i++) G.chests.push({ ...spot(20, 146), ry: rnd(0, 6) });
+  for (let i = 0; i < 18; i++) G.camps.push({ ...spot(i < 9 ? i ? 28 : 18 : 80, i < 9 ? i ? 88 : 30 : 144, 1), ry: rnd(0, 6.28), c: 0, k: ['well', 'greed', 'well', 'fight', 'well', 'well', 'fight', 'greed', 'well'][i % 9] });
   if (!demo) hide();
-  for (let i = 0; i < 34; i++) addPot(1); if (demo) return; if (!save.n.runs) [['loot', -3.4, -5.5, .5], ['loot', 1.2, -6, .6], ['dia', -.8, -10, .3]].forEach(([k, x, z, s], i) => Object.assign(G.pots[i], { k, x, z, s, y: H(x, z), new: 1 })); count('runs');
+  for (let i = 0; i < 72; i++) addPot(1); if (demo) return; if (!save.n.runs) [['loot', -3.4, -5.5, .5], ['loot', 1.2, -6, .6], ['dia', -.8, -10, .3]].forEach(([k, x, z, s], i) => Object.assign(G.pots[i], { k, x, z, s, y: H(x, z), new: 1 })); count('runs');
   slots();
 }
 /* puķu podi: puķe aug, un lielāka puķe dod vairāk */
@@ -222,10 +230,10 @@ const powDrop = (x, z) => { const l = Object.keys(POWS), n = G.drops.filter(d =>
 
 /* ---------- noslēpumi: katrā kartē 3 pūces (vienmēr tajās pašās vietās), veca karte un kaut kas dīvains ---------- */
 function hide() {
-  let s = 31 + WD * 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, dry = (x, z, q) => { let ok = H(x, z) > GFX.WL + .4 && path(x, z) > q; near(x, z, t => { if (hypot(t.x - x, t.z - z) < t.r + 1) ok = false; }); return ok; };
+  let s = 31 + WD * 7 + ST * 53; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, dry = (x, z, q) => { let ok = H(x, z) > GFX.WL + .4 && path(x, z) > q; near(x, z, t => { if (hypot(t.x - x, t.z - z) < t.r + 1) ok = false; }); return ok; };
   const far = (rn, a, b, q) => { for (let i = 0; i < 400; i++) { const an = rn() * PI * 2, d = a + rn() * (b - a), x = cos(an) * d, z = sin(an) * d; if (dry(x, z, q) && ![...G.camps, G.idol, ...G.eggs].some(o => hypot(o.x - x, o.z - z) < 12)) return { x, z, y: H(x, z), ry: atan2(-x, -z) }; } return { x: 20, z: 90, y: H(20, 90), ry: 0 }; };
-  for (let i = 0; i < 3; i++) { const o = far(r, [40, 62, 76][i], [58, 76, 96][i], 8.5); if (!(save.eggs['o' + WD] || []).includes(i)) G.eggs.push({ ...o, k: 'owl', i }); }
-  G.eggs.push({ ...far(random, 34, 88, 7), k: 'scroll' }, { ...far(random, 48, 92, 7), k: ['horse', 'apple', 'sisy'][WD] });
+  for (let i = 0; i < 3; i++) { const o = far(r, [46, 80, 112][i], [74, 108, 146][i], 8.5); if (!(save.eggs['o' + WD] || []).includes(i)) G.eggs.push({ ...o, k: 'owl', i }); }
+  G.eggs.push({ ...far(random, 40, 120, 7), k: 'scroll' }, { ...far(random, 60, 138, 7), k: ['horse', 'apple', 'sisy'][WD] });
 }
 function secrets(dt) {
   for (const o of G.eggs) {
@@ -233,7 +241,7 @@ function secrets(dt) {
     if (d < 20 && !o.hum) { o.hum = 1; sfx('hush', 0); if (o.k !== 'digx') say('You hear a soft chime...'); } if (d > 1.9 || p.y - o.y > 3) continue;
     burst(o.x, o.y + 1, o.z, 26, [1, .9, .5]); G.fx.push({ k: 'boom', x: o.x, y: o.y, z: o.z, r: 6, t: 0, d: .5, c: [1, .85, .4] }); sfx('secret', 0); o.dead = o.k !== 'sisy';
     if (o.k === 'owl') { const l = save.eggs['o' + WD] = [...(save.eggs['o' + WD] || []), o.i]; top1('owl1', l.length); top1('owls', [0, 1, 2].reduce((a, w) => a + (save.eggs['o' + w] || []).length, 0)); drop('dia', o.x + 1, o.z, 1); drop('dia', o.x - 1, o.z, 1); drop('dia', o.x, o.z + 1, 1); toast(ICON.owl, '#5b3f9a', `Owl ${l.length} of 3`, `Athena's owls watch over ${WORLDS[WD].n}`, 1); }
-    if (o.k === 'scroll') { let q; for (let i = 0; i < 60; i++) { const a = rnd(0, PI * 2), e = rnd(30, 80), x = cos(a) * e, z = sin(a) * e; q = { x, z }; if (H(x, z) > GFX.WL + .4 && hypot(x - p.x, z - p.z) > 25) break; } G.dig = { ...q, y: H(q.x, q.z), ry: 0, k: 'digx' }; toast(ICON.scroll, '#8a5a2c', 'Old map', 'A red X is on your map now. Go and dig!', 1); }
+    if (o.k === 'scroll') { let q; for (let i = 0; i < 60; i++) { const a = rnd(0, PI * 2), e = rnd(30, 110), x = cos(a) * e, z = sin(a) * e; q = { x, z }; if (H(x, z) > GFX.WL + .4 && hypot(x - p.x, z - p.z) > 25) break; } G.dig = { ...q, y: H(q.x, q.z), ry: 0, k: 'digx' }; toast(ICON.scroll, '#8a5a2c', 'Old map', 'A red X is on your map now. Go and dig!', 1); }
     if (o.k === 'digx') { count('dig'); give(true, 2); for (let i = 0; i < 10; i++) drop('coin', o.x + rnd(-3, 3), o.z + rnd(-3, 3), 6); for (let i = 0; i < 4; i++) drop('dia', o.x + rnd(-2, 2), o.z + rnd(-2, 2), 1); G.dig = null; }
     if (o.k === 'horse') { count('horse'); say('It was a trap!'); for (let i = 0; i < 8; i++) { const e = spawn('goblin'); e.x = o.x + cos(i * .785) * 3.5; e.z = o.z + sin(i * .785) * 3.5; e.y = H(e.x, e.z); } give(true); }
     if (o.k === 'apple') { count('apple'); S.hp += 25; heal(S.hp); toast(ICON.apple, '#b8791a', 'Golden apple', '+25 max health and a full heal', 1); }
@@ -488,7 +496,7 @@ function move(dt) {
 /* ---------- pasaules lietas ---------- */
 let nearChest = null;
 function world(dt) {
-  for (const o of G.pots) { o.t += dt; o.s = min(1, o.s + o.v * dt); if (hypot(o.x - p.x, o.z - p.z) < 1.6 && p.y - o.y < 2) smash(o); } G.pots = G.pots.filter(o => !o.dead); while (G.pots.length < 34) addPot();
+  for (const o of G.pots) { o.t += dt; o.s = min(1, o.s + o.v * dt); if (hypot(o.x - p.x, o.z - p.z) < 1.6 && p.y - o.y < 2) smash(o); } G.pots = G.pots.filter(o => !o.dead); while (G.pots.length < 72) addPot();
   for (const k in G.buf) G.buf[k] -= dt; const mv = hypot(p.vx, p.vz) * dt; count('dist', mv); if (p.slide && mv > 4 * dt) count('slide', dt); if ((G.med -= dt) < 0) { G.med = .5; medals(); }
   const pr = 3 * S.pick;
   for (const d of G.drops) {
@@ -763,8 +771,8 @@ function camera(dt, menu) {
 }
 let camY = 0;
 let LAND = chart(); function chart() { // kartes attēls no paša reljefa: ūdens, krasts, pļava, pakalni
-  const n = 210, c = document.createElement('canvas'), x = c.getContext('2d'), im = x.createImageData(n, n), put = (i, r, g, b) => { im.data[i] = r; im.data[i + 1] = g; im.data[i + 2] = b; im.data[i + 3] = 255; }; c.width = c.height = n;
-  for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { const X1 = b - R, Z1 = a - R, h = H(X1, Z1), i = (a * n + b) * 4; if (hypot(X1, Z1) > R - 2) put(i, 29, 43, 51); else if (h < GFX.WL) put(i, ...[[58, 130, 176], [236, 244, 255], [255, 120, 30]][WD]); else if (path(X1, Z1) < 2.4) put(i, ...[[222, 180, 118], [226, 172, 66], [214, 184, 150]][WD]); else { const l = clamp((H(X1 - 1.5, Z1 - 1.5) - h) * -.16, -.2, .2), k = clamp(h / 14, 0, 1); const q = [[88, 136, 66, 90, 44, 46], [160, 180, 214, 60, 50, 30], [84, 44, 42, 60, 30, 24]][WD]; put(i, (q[0] + k * q[3]) * (1 + l), (q[1] + k * q[4]) * (1 + l), (q[2] + k * q[5]) * (1 + l)); } }
+  const n = 240, f = R * 2 / n, c = document.createElement('canvas'), x = c.getContext('2d'), im = x.createImageData(n, n), rgb = q => { const v = parseInt(q.slice(1), 16); return [v >> 16, v >> 8 & 255, v & 255]; }, C = MP.c.map(rgb), W3 = MP.water ? [70, 120, 70] : [[58, 130, 176], [236, 244, 255], [255, 120, 30]][WD], put = (i, r, g, b) => { im.data[i] = r; im.data[i + 1] = g; im.data[i + 2] = b; im.data[i + 3] = 255; }; c.width = c.height = n;
+  for (let a = 0; a < n; a++) { let up = 0; for (let b = 0; b < n; b++) { const X1 = b * f - R, Z1 = a * f - R, i = (a * n + b) * 4; if (hypot(X1, Z1) > R - 2) { put(i, 29, 43, 51); continue; } const h = H(X1, Z1), l = clamp((h - up) * .13, -.22, .24); up = h; if (h < GFX.WL) put(i, ...W3); else if (path(X1, Z1) < 2.4) put(i, C[4][0] * 1.1, C[4][1] * 1.1, C[4][2] * 1.1); else { const k = clamp(h / 12, 0, 1); put(i, ...[0, 1, 2].map(q => min(255, (C[1][q] * .92 + (C[2][q] - C[1][q]) * k) * (1 + l)))); } } }
   x.putImageData(im, 0, 0); return c;
 }
 const fx = $('fx'), X = fx.getContext('2d'); for (const k of ['fillText', 'strokeText', 'measureText']) { const f = X[k].bind(X); X[k] = (t, ...a) => f(tr(t), ...a); } const M = $('map').getContext('2d'); let tick = 0;
@@ -892,7 +900,7 @@ function board(tab = 0) {
 const fresh = () => { if ($('rows')) $('rows').innerHTML = rows(ui.tab); if ($('stt')) $('stt').textContent = status(); if ($('top5')) $('top5').innerHTML = top5(mine()); };
 let screen = 'home';
 function menu() {
-  if (mode !== 'menu') menuT = 0; mode = 'menu'; screen = 'home'; $('hud').hidden = true; spin = 0; intro = 0; setWorld(TIERS[tier()].w); medals(); setHero(save.hero); p.sq = 0;
+  if (mode !== 'menu') menuT = 0; mode = 'menu'; screen = 'home'; $('hud').hidden = true; spin = 0; intro = 0; setWorld(TIERS[tier()].w, TIERS[tier()].s); medals(); setHero(save.hero); p.sq = 0;
   const n = sale(), bd = v => v ? `<i class="bdg">${v}</i>` : '', rec = HEROES.map((h, i) => ({ h, i, t: save.m['as_' + h.id] || 0 })).filter(x => x.t > 0).sort((a, b) => b.t - a.t).slice(0, 5);
   show(`<div class="tl">${quests().filter(q => !q.d && !q.a.s).slice(0, 3).map(q => quest(q, 1)).join('')}</div>${purse()}
     <div class="mid">${LOGO()}<p class="tag">${TIERS[tier()].n.replace(/ (\d)/, ', stage $1')}</p><button class="st brk" id="play">Play${bd(n.h)}</button><button class="st w2" id="unl">Unlocks${bd(n.w + n.b)}</button><button class="st w3" id="ach">Quests</button><button class="st w4" id="shop">Shop</button></div>
@@ -906,7 +914,7 @@ function worlds() {
   mode = 'menu'; screen = 'home'; $('hud').hidden = true; const c = tier(), w = TIERS[c].w, s = TIERS[c].s, W_ = WORLDS[w];
   const need = i => save.pr[0] > 2 ? 'Finish the other world first' : 'Finish Earth first';
   show(frame('Choose your world', `<div class="wd">${WORLDS.map((q, i) => { const o = save.open.includes(i); return `<button id="w${i}" class="${i === w ? 'on' : ''} ${o ? '' : 'no'}" style="--c:${q.css};background-image:url(world${i}.jpg)" aria-label="${q.n}">${o ? `<span class="strs">${[0, 1, 2].map(k => `<i class="${save.pr[i] > k ? 'f' : ''}"></i>`).join('')}</span>` : LOCK}<b>${q.n}</b><em>${o ? q.d : need(i)}</em></button>`; }).join('')}</div>
-    <div class="sg">${[0, 1, 2].map(k => { const i = w * 3 + k, f = free(i); return `<button id="d${i}" class="${i === c ? 'on' : ''} ${f ? '' : 'no'}"><b>Stage ${k + 1}${f ? save.pr[w] > k ? '<i class="ck"></i>' : '' : LOCK}</b><small>${f ? `${mmss(TIMES[k])}, ${W_.boss[k][0].replace(/^The /, '').split(' the ')[0]}` : `Finish stage ${k}`}</small></button>`; }).join('')}</div>`, { side: purse(), c: 'big wds', foot: `<span class="ic hf">${face(save.hero)}</span><div><b>${first(HEROES[save.hero])}</b><em>${W_.n}, stage ${s + 1}</em></div><button class="st gold brk" id="go">Start</button>` }), 'dim');
+    <div class="sg">${[0, 1, 2].map(k => { const i = w * 3 + k, f = free(i); return `<button id="d${i}" class="${i === c ? 'on' : ''} ${f ? '' : 'no'}"><b><span>${k + 1}. ${MAPS.list[i].n}</span>${f ? save.pr[w] > k ? '<i class="ck"></i>' : '' : LOCK}</b><small>${f ? `${mmss(TIMES[k])}, ${W_.boss[k][0].replace(/^The /, '').split(' the ')[0]}` : `Finish stage ${k}`}</small></button>`; }).join('')}</div>`, { side: purse(), c: 'big wds', foot: `<span class="ic hf">${face(save.hero)}</span><div><b>${first(HEROES[save.hero])}</b><em>${W_.n}, stage ${s + 1}</em></div><button class="st gold brk" id="go">Start</button>` }), 'dim');
   on('back', heroes); on('go', () => { wide(); start(); });
   WORLDS.forEach((_, i) => on('w' + i, () => { if (!save.open.includes(i)) return ask() ? gate() : sfx('deny'); if (i !== w) { save.tier = i * 3 + min(2, save.pr[i]); store(); worlds(); } }));
   TIERS.forEach((_, i) => on('d' + i, () => { if (free(i)) { save.tier = i; store(); worlds(); } else sfx('deny'); }));
@@ -1016,7 +1024,7 @@ function finish(win) {
   mode = 'end'; inp.x = inp.y = 0; inp.slide = false; sid = null; rest(); const g = (Math.round(sqrt(G.gold) * 2 + G.kills * .03 + G.t / 6 + (win ? 100 : 0)) * S.silver | 0) - (G.paid || 0), rec = floor(G.t) > save.best; G.paid = (G.paid || 0) + max(0, g); save.gold += max(0, g); save.best = max(save.best, floor(G.t)); if (!G.ended) { G.ended = 1; count('ends'); } const sc = score(), pb = sc > (save.top ? save.top.s : 0); if (pb) { save.top = { s: sc, t: floor(G.t), k: G.kills, l: G.lvl, h: G.id, d: G.tier }; send(); } medals(); store(); sfx(win ? 'win' : 'lose', 0); hud();
   show(frame(win ? `${TIERS[G.tier].n.replace(/ (\d)/, ', stage $1')} cleared!` : G.idol.st === 2 ? 'So close! The gate was open' : 'The monsters won', `<p>${win ? `<em class="sto">${STORY[G.tier][2]}</em>` : ''}${win || G.idol.st === 3 ? '' : `<span>${G.idol.st === 2 ? 'You beat the bosses, but the stage counts only if you walk into the statue.' : 'To finish a stage, wake the Statue of Atlas, beat its bosses and walk in.'}</span> `}${rec ? '<q>New record!</q>' : `<span>Best time: ${mmss(save.best)}.</span>`} <span>Score:</span> <q>${sc}</q>${pb ? ' <q>Your best!</q>' : ''} <span>Silver for the shop:</span> <q>${max(0, g)}</q>${win && G.first ? ` <span>Diamonds:</span> <q>${10 + G.tier * 3}</q>` : ''}${win ? G.both ? ' <q>Every world is open now!</q>' : TIERS[G.tier].s < 2 ? ` <span>Stage ${TIERS[G.tier].s + 2} is open and lasts ${mmss(TIMES[TIERS[G.tier].s + 1])}.</span>` : '' : ''}</p>${figs()}${G.got.length ? `<div class="got">${G.got.map(a => { const q = prize(a); return `<span>${q[0]}${q[1].replace('Weapon: ', '')}${kind(a) && !opened(kind(a), a[kind(a)]) ? ' for sale' : ''}</span>`; }).join('')}</div>` : ''}`, { x: 0, c: 'mdl', foot: `<button class="st" id="home">Home</button>${win ? (TIERS[G.tier].s > 1 ? '<button class="st" id="more">Endless</button>' : '') + `<button class="st blue" id="next">${ask() ? 'Up or down?' : 'Next'}</button>` : '<button class="st blue" id="again">Again</button>'}` }), 'dim');
   const fin = win && !save.outro && save.pr.every(v => v > 2); if (fin) { save.outro = 1; store(); $('next').textContent = 'The ending'; $('next').onclick = $('home').onclick = () => { audio(); G.endless = 0; film(true); }; return; }
-  on('again', start); on('home', menu); on('next', () => { mode = 'menu'; menuT = 0; $('hud').hidden = true; spin = intro = 0; setWorld(TIERS[tier()].w); ask() ? gate() : heroes(); }); on('more', () => { G.endless = 1; G.swarm = 0; for (const e of G.foes) if (FOES[e.k].fly) e.dead = true; G.nextB = G.t + 60; G.inv = 2; ui.hidden = true; mode = 'play'; say('Endless!'); });
+  on('again', start); on('home', menu); on('next', () => { mode = 'menu'; menuT = 0; $('hud').hidden = true; spin = intro = 0; setWorld(TIERS[tier()].w, TIERS[tier()].s); ask() ? gate() : heroes(); }); on('more', () => { G.endless = 1; G.swarm = 0; for (const e of G.foes) if (FOES[e.k].fly) e.dead = true; G.nextB = G.t + 60; G.inv = 2; ui.hidden = true; mode = 'play'; say('Endless!'); });
 }
 
 /* ---------- vadība ---------- */

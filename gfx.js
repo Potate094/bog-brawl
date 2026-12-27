@@ -1,6 +1,6 @@
 // Grafika: PBR materiāli, GPU zāle, plakanie atspīdumi, bloom, tilpuma gaisma, krāsu korekcija.
 const GFX = (() => {
-  const WL = -2.45, N = 151, SPAN = 260;            // ūdens līmenis, reljefa režģis
+  const WL = -2.45, N = 221, SPAN = 380;            // ūdens līmenis, reljefa režģis
   const lin = c => new THREE.Color(c).convertSRGBToLinear();
   const SUN = new V3(-45, 34, -62).normalize(), FOG = lin('#e58a5e'), SUNC = lin('#ffcfa3'), HAZE = lin('#ff9c6b'), SKB = lin('#ffb469'), SKC = lin('#5a2f6e');
   // diennakts: saulriets, krēsla, mēnessnakts. Krāsu objekti ir kopīgi visiem ēnotājiem
@@ -14,12 +14,12 @@ const GFX = (() => {
     { fog: '#7a3222', sun: '#ffc08a', haze: '#ff7a3a', b: '#b8452a', c: '#3a1016', hemi: '#ffb498', L: [.9, .55, .45], disc: [14, 5, 2], i: 2.3, h: .85, e: .7 },
     { fog: '#6a261c', sun: '#ffa878', haze: '#ff5a2a', b: '#9c3420', c: '#2c0c14', hemi: '#ffa48c', L: [.8, .45, .4], disc: [12, 4, 2], i: 2.1, h: .85, e: .6 },
     { fog: '#4a1a28', sun: '#ff9a9a', haze: '#ff3a4a', b: '#6a2030', c: '#1c0814', hemi: '#f09aa4', L: [.7, .38, .42], disc: [10, 3, 3], i: 2, h: .9, e: .55 }]
-  ].map(l => l.map(m => { for (const k of ['fog', 'sun', 'haze', 'b', 'c', 'hemi']) m[k] = lin(m[k]); return m; })); let MOOD = MOODS[0];
+  ].map(l => l.map(m => { for (const k of ['fog', 'sun', 'haze', 'b', 'c', 'hemi']) m[k] = lin(m[k]); return m; })); let MOOD = MOODS[0], MP = {};
   let moodAt = -1;
   function mood(k) {
     k = Math.min(2, Math.max(0, k)); if (Math.abs(k - moodAt) < .002) return; moodAt = k; const i = Math.min(1, Math.floor(k)), f = k - i, A = MOOD[i], B = MOOD[i + 1], mix = n => A[n] + (B[n] - A[n]) * f;
     FOG.lerpColors(A.fog, B.fog, f); SUNC.lerpColors(A.sun, B.sun, f); HAZE.lerpColors(A.haze, B.haze, f); SKB.lerpColors(A.b, B.b, f); SKC.lerpColors(A.c, B.c, f); hemi.color.lerpColors(A.hemi, B.hemi, f); sun.color.copy(SUNC); scene.fog.color.copy(FOG);
-    sun.intensity = mix('i'); hemi.intensity = mix('h'); const v = (n, j) => A[n][j] + (B[n][j] - A[n][j]) * f; U.uL.value.setRGB(v('L', 0), v('L', 1), v('L', 2)); U.uDisc.value.setRGB(v('disc', 0), v('disc', 1), v('disc', 2)); U.uN.value = Math.max(0, k - .7) / 1.3; for (const m of mats) m.envMapIntensity = m.env0 * mix('e'); flies.visible = U.uN.value > .01;
+    sun.intensity = mix('i'); hemi.intensity = mix('h'); const v = (n, j) => A[n][j] + (B[n][j] - A[n][j]) * f; U.uL.value.setRGB(v('L', 0), v('L', 1), v('L', 2)); U.uDisc.value.setRGB(v('disc', 0), v('disc', 1), v('disc', 2)); U.uN.value = Math.max(MP.stars ? .6 : 0, k - .7) / 1.3; for (const m of mats) m.envMapIntensity = m.env0 * mix('e'); flies.visible = U.uN.value > .01;
   }
   let gl, scene, sun, spot, q = 2, W = 1, Hh = 1, T = {}, ground, water, grass, leaves, flies, hemi, sky, frame = 0, half = THREE.HalfFloatType;
 
@@ -36,7 +36,7 @@ const GFX = (() => {
   })();
 
   const mapData = new Float32Array(N * N * 4), map = new THREE.DataTexture(mapData, N, N, THREE.RGBAFormat, THREE.FloatType);
-  const U = { uW: { value: 0 }, uD: { value: detail }, uMap: { value: map }, uT: { value: 0 }, uP: { value: new V3() }, uF: { value: new V3() }, uSunD: { value: SUN }, uSunC: { value: SUNC }, uFog: { value: FOG }, uSh: { value: null }, uShM: { value: new THREE.Matrix4() }, uShOn: { value: 0 }, uN: { value: 0 }, uL: { value: new THREE.Color(1, 1, 1) }, uDisc: { value: new THREE.Color(14, 9, 4.5) } };
+  const U = { uGT: { value: 1 }, uWt: { value: new V3(1, 1, 1) }, uW: { value: 0 }, uD: { value: detail }, uMap: { value: map }, uT: { value: 0 }, uP: { value: new V3() }, uF: { value: new V3() }, uSunD: { value: SUN }, uSunC: { value: SUNC }, uFog: { value: FOG }, uSh: { value: null }, uShM: { value: new THREE.Matrix4() }, uShOn: { value: 0 }, uN: { value: 0 }, uL: { value: new THREE.Color(1, 1, 1) }, uDisc: { value: new THREE.Color(14, 9, 4.5) } };
   const mats = [], TONE = new THREE.Vector3(1.12, 1.12, 1.12), TONES = [[.96, 1.06, 1.12], [.7, .78, .92], [.86, .92, 1.08]];
   const MAPF = `uniform sampler2D uMap;vec4 mapAt(vec2 w){vec2 p=clamp((w+${SPAN / 2}.)/${SPAN}.*${N - 1}.,0.,${N - 1}.001-.01);ivec2 i=ivec2(p);vec2 f=p-vec2(i);
     return mix(mix(texelFetch(uMap,i,0),texelFetch(uMap,i+ivec2(1,0),0),f.x),mix(texelFetch(uMap,i+ivec2(0,1),0),texelFetch(uMap,i+ivec2(1,1),0),f.x),f.y);}`;
@@ -108,8 +108,8 @@ const GFX = (() => {
     const v = []; for (let b = 0; b < 5; b++) { const a = b * 1.256 + .3, r = .1 + b * .045, x = Math.cos(a) * r, z = Math.sin(a) * r, w = .045, dx = -Math.sin(a) * w, dz = Math.cos(a) * w, h = .75 + (b % 3) * .2, lx = Math.cos(a) * .16, lz = Math.sin(a) * .16;
       const A = [x - dx, 0, z - dz], B = [x + dx, 0, z + dz], C1 = [x - dx * .75 + lx * .4, h * .55, z - dz * .75 + lz * .4], D1 = [x + dx * .75 + lx * .4, h * .55, z + dz * .75 + lz * .4], E = [x + lx * 1.6, h, z + lz * 1.6]; v.push(...A, ...B, ...C1, ...B, ...D1, ...C1, ...C1, ...D1, ...E); }
     const base = new THREE.BufferGeometry(); base.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
-    const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: U, vertexShader: `attribute vec4 off;uniform float uT;uniform vec3 uP,uF,uSunD,uSunC,uL;uniform sampler2D uD;varying vec3 vC;varying float vZ;${MAPF}${SHF}
-      void main(){vec2 c=mod(off.xy-uF.xz+32.,64.)-32.,w=c+uF.xz;vec4 g=mapAt(w);float n=texture2D(uD,w*.021).r,k=smoothstep(32.,24.,length(c))*smoothstep(${(WL + .1).toFixed(2)},${(WL + .5).toFixed(2)},g.a)*smoothstep(.36,.56,n+off.z*.14)*(.4+off.w*.55)*step(length(w),103.)*smoothstep(1.,1.15,g.g/max(g.r,.001));
+    const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: U, vertexShader: `attribute vec4 off;uniform float uT,uGT;uniform vec3 uP,uF,uSunD,uSunC,uL;uniform sampler2D uD;varying vec3 vC;varying float vZ;${MAPF}${SHF}
+      void main(){vec2 c=mod(off.xy-uF.xz+32.,64.)-32.,w=c+uF.xz;vec4 g=mapAt(w);float n=texture2D(uD,w*.021).r,k=smoothstep(32.,24.,length(c))*smoothstep(${(WL + .1).toFixed(2)},${(WL + .5).toFixed(2)},g.a)*smoothstep(.36,.56,n+off.z*.14)*(.4+off.w*.55)*step(length(w),158.)*smoothstep(uGT,uGT*1.15,g.g/max(g.r,.001));
       float a=off.z*6.283,s=sin(a),o=cos(a);vec3 p=position;p.xz=mat2(o,s,-s,o)*p.xz;p*=k;float t=position.y;
       float wi=sin(uT*1.7+w.x*.35+w.y*.22)*.5+sin(uT*3.9+w.x*1.1)*.18;p.x+=wi*t*t*.28*k;p.z+=wi*t*t*.12*k;
       vec2 e=w-uP.xz;float r=length(e);p.xz+=e/(r+.01)*smoothstep(1.5,.2,r)*t*.6;p.y*=1.-smoothstep(1.3,.2,r)*.6;
@@ -138,8 +138,8 @@ const GFX = (() => {
   const mir = new THREE.PerspectiveCamera(), texM = new THREE.Matrix4(); U.uTex = { value: texM }; U.uRef = { value: null }; U.uRon = { value: 0 };
   function makeWater() {
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: U, vertexShader: 'varying vec3 w;varying vec4 r;varying float z;uniform mat4 uTex;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;r=uTex*p;vec4 v=viewMatrix*p;z=-v.z;gl_Position=projectionMatrix*v;}',
-      fragmentShader: `varying vec3 w;varying vec4 r;varying float z;uniform sampler2D uD,uRef;uniform float uT,uRon,uW;uniform vec3 uP,uSunD,uSunC,uFog,uL;${MAPF}${SHF}
-      void main(){float dp=${WL}-mapAt(w.xz).a;if(max(abs(w.x),abs(w.z))>128.)dp=4.;
+      fragmentShader: `varying vec3 w;varying vec4 r;varying float z;uniform sampler2D uD,uRef;uniform float uT,uRon,uW;uniform vec3 uP,uSunD,uSunC,uFog,uL,uWt;${MAPF}${SHF}
+      void main(){float dp=${WL}-mapAt(w.xz).a;if(max(abs(w.x),abs(w.z))>188.)dp=4.;
         vec2 e=.02*vec2(1.,0.);vec2 p1=w.xz*.05+uT*.012,p2=w.zx*.11-uT*.017;float h=texture2D(uD,p1).r+texture2D(uD,p2).r*.6;
         vec2 n=vec2(h-texture2D(uD,p1+e.xy).r-texture2D(uD,p2+e.yx).r*.6,h-texture2D(uD,p1+e.yx).r-texture2D(uD,p2+e.xy).r*.6)*1.1;
         vec2 q=w.xz-uP.xz;float R=length(q);if(uP.y<${(WL + .1).toFixed(2)})n+=q/(R+.1)*sin(R*7.-uT*11.)*exp(-R*.9)*.35;
@@ -148,6 +148,7 @@ const GFX = (() => {
         vec3 body=uL*mix(vec3(.10,.075,.03),vec3(.02,.028,.03),smoothstep(0.,1.2,dp));float L=lit(w);
         vec3 c=mix(body,min(rf,vec3(4.)),clamp(f*1.15+.12,0.,1.));c+=uSunC*pow(max(0.,dot(reflect(-V,N),uSunD)),220.)*14.*L;
         float fo=smoothstep(.16,.02,dp+(h-.8)*.12);c=mix(c,uL*vec3(.75,.55,.38)*(.4+.6*L),fo*.5);float al=clamp(smoothstep(-.01,.1,dp)*(.55+smoothstep(.1,.9,dp)*.35+f),0.,1.);
+        c*=uWt;
         if(uW>1.5){float n1=texture2D(uD,w.xz*.045+vec2(uT*.006,-uT*.004)).r,n2=texture2D(uD,w.zx*.12-uT*.008).g,v1=smoothstep(.16,.0,abs(n1-.5)+abs(n2-.5)*.4);c=mix(vec3(.22,.03,.01),vec3(1.9,.5,.06),clamp(n1*n1*1.1+v1*.8,0.,1.))+vec3(1.6,.9,.2)*smoothstep(.35,.0,dp)*.5;al=smoothstep(-.01,.06,dp);}
         else if(uW>.5){float n1=texture2D(uD,w.xz*.022+vec2(uT*.004,0.)).r*.6+texture2D(uD,w.zx*.06-uT*.005).g*.4;c=uL*mix(vec3(.62,.74,.95),vec3(1.05),smoothstep(.3,.62,n1))*(.75+.25*L);al=smoothstep(-.01,.25,dp)*.96;}
         gl_FragColor=vec4(mix(c,uFog,smoothstep(58.,150.,z)),al);}` });
@@ -199,11 +200,13 @@ const GFX = (() => {
     spot = new THREE.PointLight('#ff8a30', 0, 22, 2); scene.add(spot); sky = makeSky();
     const es = new THREE.Scene(); es.add(sky); const pm = new THREE.PMREMGenerator(gl); scene.environment = pm.fromScene(es, .03, .1, 600).texture; scene.add(sky);
   }
-  function terrain(geo, w = 0) {
-    U.uW.value = w; TONE.set(...TONES[w]); MOOD = MOODS[w]; moodAt = -1;
+  const tinted = new Map(); // kartes nokrāsa pār pasaules debesīm
+  function moods(w, m) { if (!m.tint) return MOODS[w]; if (tinted.has(m)) return tinted.get(m); const [a, k, b, j, s] = m.tint, A = lin(a), B = lin(b), S = lin(s), l = MOODS[w].map((q, i) => { const o = { ...q }, d = [1, .8, .4][i]; for (const n of ['fog', 'haze', 'b']) o[n] = q[n].clone().lerp(A.clone().multiplyScalar(d), k); o.c = q.c.clone().lerp(B.clone().multiplyScalar(d), j); o.hemi = q.hemi.clone().lerp(A.clone().lerp(new THREE.Color(1, 1, 1), .5), k * .6); o.sun = q.sun.clone().lerp(S, k * .7); return o; }); tinted.set(m, l); return l; }
+  function terrain(geo, w = 0, m = {}) {
+    MP = m; U.uW.value = w; U.uGT.value = m.leaves ? .55 : 1; U.uWt.value.set(...(m.water || [1, 1, 1])); TONE.set(...(m.tone || TONES[w])); MOOD = moods(w, m); moodAt = -1; if (scene && scene.fog) { scene.fog.near = 58 * (m.fog || 1); scene.fog.far = 150 * (m.fog || 1); }
     const p = geo.attributes.position, c = geo.attributes.color; for (let i = 0; i < N * N; i++) mapData.set([c.getX(i), c.getY(i), c.getZ(i), p.getY(i)], i * 4); map.needsUpdate = true;
-    if (ground) { grass.visible = w === 0; leaves.visible = w === 0 && q > 0; return; }
-    ground = new THREE.Mesh(geo, groundMat()); ground.receiveShadow = true; scene.add(ground, water = makeWater(), grass = makeGrass(11000), leaves = makeLeaves(50), flies = makeFlies(50)); quality(q);
+    if (ground) { grass.visible = w === 0 || !!m.grass; leaves.visible = !!m.leaves && q > 0; return; }
+    ground = new THREE.Mesh(geo, groundMat()); ground.receiveShadow = true; scene.add(ground, water = makeWater(), grass = makeGrass(11000), leaves = makeLeaves(130), flies = makeFlies(50)); quality(q); grass.visible = w === 0 || !!m.grass; leaves.visible = !!m.leaves && q > 0;
   }
   const X = new V3().crossVectors(new V3(0, 1, 0), SUN).normalize(), Y = new V3().crossVectors(SUN, X), fo = new V3();
   // vai punkts var mest ēnu redzamajā ēnu laukumā
