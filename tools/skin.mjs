@@ -28,7 +28,7 @@ function pack(g, del, rig) {
 const rigOf = F => { const N = Object.keys(F.B); return N.map(k => { const [p, x, y, z] = F.B[k]; return [k, p ? N.indexOf(p) : -1, ...[x, y, z].map(v => +v.toFixed(4))]; }); };
 export function one(k) {
   if (k[0] === '@') { const F = S.BOSS[k.slice(1)](), g = bake(F, { verts: 8200, h: .0145 }); return [...pack(g, null, 1), rigOf(F)]; }
-  if (k[0] === '#') { const F = S.HERO[k.slice(1)](), g = bake(F, { verts: 5000, h: .0125, paint: .34 }); return [...pack(g, null, 1), rigOf(F)]; }
+  if (k[0] === '#') { const F = S.HERO[k.slice(1)](), g = bake(F, { verts: F.o.verts || 6200, h: .0118, paint: .62 }); return [...pack(g, null, 1), rigOf(F)]; }
   const m = S.MON[k]; let F, WA, WB, q = 1; if (m) { F = m[1](); WA = m[1](m[2](1)).W; WB = m[1](m[2](-1)).W; } else { const l = legacy(k); F = l.F; WA = F.W; WB = l.WB; }
   const big = ['titan', 'cronus', 'minotaur', 'magma', 'demon', 'griffin', 'golem', 'statue'].includes(k), lo1 = bake(F, { h: big ? .034 : .026, lods: [big ? 620 : 430] }).map(g => g); const L = [bake(F, { h: big ? .017 : .016, verts: ['golem', 'statue'].includes(k) ? 2600 : big ? 3900 : 1850 }), lo1[0]]; let lo = 0; if (m) { const [P] = skinned(L[0], WA, F.R0); let hi = -9; lo = 9; const ys = []; for (let i = 1; i < P.length; i += 3) ys.push(P[i]); ys.sort((a, b) => a - b); lo = ys[ys.length * .002 | 0]; hi = ys[ys.length * .995 | 0]; q = m[0] / (hi - lo); }
   return L.map(g => { const [A, Na] = skinned(g, WA, F.R0), [B] = skinned(g, WB, F.R0), f = P => P.map((v, i) => (v - (i % 3 === 1 ? lo : 0)) * q), a = f(A), b = f(B); return pack({ ...g, pos: Array.from(a), nor: Array.from(Na) }, Array.from(b, (v, i) => v - a[i])); });

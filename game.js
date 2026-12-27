@@ -48,7 +48,7 @@ let ratio = min(devicePixelRatio || 1, 2); gl.setPixelRatio(ratio);
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, .3, 400);
 GFX.init(gl, scene); cam.layers.enable(1);           // 1. slānis: viss, kas neatspīd ūdenī
 // atsevišķi materiāli: three.js r128 nedrīkst dalīt vienu starp instancēm ar krāsu un bez tās
-const mat = GFX.pbr({ key: 'h', bump: .03, scale: .9, rough: .7, glow: .07, rim: [.5, .8, 1], met: 1, skinned: 1 }), matI = GFX.pbr({ key: 'i', bump: .06, scale: .55, rough: .5 }), matT = GFX.pbr({ key: 't', bump: .1, scale: .35, rough: .8, tree: 1 });
+const mat = GFX.pbr({ key: 'h', bump: .016, scale: .9, rough: .7, glow: .07, rim: [.5, .8, 1], met: 1, skinned: 1 }), matI = GFX.pbr({ key: 'i', bump: .06, scale: .55, rough: .5 }), matT = GFX.pbr({ key: 't', bump: .1, scale: .35, rough: .8, tree: 1 });
 const matGold = GFX.pbr({ key: 'g', metal: 1, rough: .25, bump: .01, glow: .25 }), matGem = GFX.pbr({ key: 'm', rough: .12, bump: 0, glow: 1.5 });
 
 let WD = 0, ST = 0, MP = MAPS.list[0]; // pasaule: 0 Zeme, 1 Debesis, 2 Elle
