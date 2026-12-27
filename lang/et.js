@@ -1,4 +1,12 @@
 LANG.et = {
+"You found a cave!": "Leidsid koopa!",
+"Cave": "Koobas",
+"Map": "Kaart",
+"Explored: #%": "Avastatud: #%",
+"Healing fire": "Tervendav tuli",
+"The cave is empty now. Take the treasure!": "Koobas on tühi. Võta aare!",
+"Every map hides one cave. Walk in and its master wakes up. It cannot leave the cave, so you can run out and rest. Beat it for a chest with # items.": "Igal kaardil on peidus üks koobas. Astu sisse ja selle isand ärkab. Ta ei saa koopast välja, nii et võid välja joosta ja puhata. Võida ta ja saad kirstu # esemega.",
+"Dark places are not explored yet. Tap the small map to open the big one.": "Tumedad kohad on veel avastamata. Puuduta väikest kaarti, et avada suur.",
 "The statue wakes in #": "Kuju ärkab # pärast",
 "The statue is awake!": "Kuju on ärganud!",
 "It wakes after # minutes": "See ärkab # minuti pärast",

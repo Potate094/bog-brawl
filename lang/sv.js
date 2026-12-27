@@ -1,4 +1,10 @@
 LANG.sv = {
+"You found a cave!": "Du hittade en grotta!",
+"Cave": "Grotta",
+"Map": "Karta",
+"Explored: #%": "Utforskat: #%",
+"Healing fire": "Helande eld",
+"The cave is empty now. Take the treasure!": "Grottan är tom. Ta skatten!",
 "The statue wakes in #": "Statyn vaknar om #",
 "The statue is awake!": "Statyn är vaken!",
 "It wakes after # minutes": "Den vaknar efter # minuter",

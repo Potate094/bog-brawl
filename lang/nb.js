@@ -1,4 +1,10 @@
 LANG.nb = {
+"You found a cave!": "Du fant en hule!",
+"Cave": "Hule",
+"Map": "Kart",
+"Explored: #%": "Utforsket: #%",
+"Healing fire": "Helende ild",
+"The cave is empty now. Take the treasure!": "Hulen er tom. Ta skatten!",
 "The statue wakes in #": "Statuen våkner om #",
 "The statue is awake!": "Statuen er våken!",
 "It wakes after # minutes": "Den våkner etter # minutter",

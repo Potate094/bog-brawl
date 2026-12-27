@@ -1,4 +1,10 @@
 LANG.cs = {
+"You found a cave!": "Našel jsi jeskyni!",
+"Cave": "Jeskyně",
+"Map": "Mapa",
+"Explored: #%": "Prozkoumáno: #%",
+"Healing fire": "Léčivý oheň",
+"The cave is empty now. Take the treasure!": "Jeskyně je prázdná. Vezmi si poklad!",
 "The statue wakes in #": "Socha se probudí za #",
 "The statue is awake!": "Socha se probudila!",
 "It wakes after # minutes": "Probudí se po # minutách",

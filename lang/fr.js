@@ -1,4 +1,12 @@
 LANG.fr = {
+"You found a cave!": "Tu as trouvé une grotte !",
+"Cave": "Grotte",
+"Map": "Carte",
+"Explored: #%": "Exploré : #%",
+"Healing fire": "Feu de soin",
+"The cave is empty now. Take the treasure!": "La grotte est vide. Prends le trésor !",
+"Every map hides one cave. Walk in and its master wakes up. It cannot leave the cave, so you can run out and rest. Beat it for a chest with # items.": "Chaque carte cache une grotte. Entre et son maître se réveille. Il ne peut pas en sortir : tu peux donc fuir et te reposer. Bats-le pour un coffre avec # objets.",
+"Dark places are not explored yet. Tap the small map to open the big one.": "Les zones sombres ne sont pas encore explorées. Touche la petite carte pour ouvrir la grande.",
 "The statue wakes in #": "La statue se réveille dans #",
 "The statue is awake!": "La statue est réveillée !",
 "It wakes after # minutes": "Elle se réveille après # minutes",

@@ -1,4 +1,10 @@
 LANG.da = {
+"You found a cave!": "Du fandt en hule!",
+"Cave": "Hule",
+"Map": "Kort",
+"Explored: #%": "Udforsket: #%",
+"Healing fire": "Helende ild",
+"The cave is empty now. Take the treasure!": "Hulen er tom. Tag skatten!",
 "The statue wakes in #": "Statuen vågner om #",
 "The statue is awake!": "Statuen er vågen!",
 "It wakes after # minutes": "Den vågner efter # minutter",

@@ -15,11 +15,11 @@ const GFX = (() => {
     { fog: '#6a261c', sun: '#ffa878', haze: '#ff5a2a', b: '#9c3420', c: '#2c0c14', hemi: '#ffa48c', L: [.8, .45, .4], disc: [12, 4, 2], i: 2.1, h: .85, e: .6 },
     { fog: '#4a1a28', sun: '#ff9a9a', haze: '#ff3a4a', b: '#6a2030', c: '#1c0814', hemi: '#f09aa4', L: [.7, .38, .42], disc: [10, 3, 3], i: 2, h: .9, e: .55 }]
   ].map(l => l.map(m => { for (const k of ['fog', 'sun', 'haze', 'b', 'c', 'hemi']) m[k] = lin(m[k]); return m; })); let MOOD = MOODS[0], MP = {};
-  let moodAt = -1;
+  let moodAt = -1, dk = 0; const dark = k => { if (Math.abs(k - dk) < .004 && (k || !dk)) return; dk = k; const q = moodAt; moodAt = -9; mood(Math.max(0, q)); }; // alas tumsa
   function mood(k) {
     k = Math.min(2, Math.max(0, k)); if (Math.abs(k - moodAt) < .002) return; moodAt = k; const i = Math.min(1, Math.floor(k)), f = k - i, A = MOOD[i], B = MOOD[i + 1], mix = n => A[n] + (B[n] - A[n]) * f;
     FOG.lerpColors(A.fog, B.fog, f); SUNC.lerpColors(A.sun, B.sun, f); HAZE.lerpColors(A.haze, B.haze, f); SKB.lerpColors(A.b, B.b, f); SKC.lerpColors(A.c, B.c, f); hemi.color.lerpColors(A.hemi, B.hemi, f); sun.color.copy(SUNC); scene.fog.color.copy(FOG);
-    sun.intensity = mix('i'); hemi.intensity = mix('h'); const v = (n, j) => A[n][j] + (B[n][j] - A[n][j]) * f; U.uL.value.setRGB(v('L', 0), v('L', 1), v('L', 2)); U.uDisc.value.setRGB(v('disc', 0), v('disc', 1), v('disc', 2)); U.uN.value = Math.max(MP.stars ? .6 : 0, k - .7) / 1.3; for (const m of mats) m.envMapIntensity = m.env0 * mix('e'); flies.visible = U.uN.value > .01;
+    sun.intensity = mix('i'); hemi.intensity = mix('h') * (1 - dk * .5); const v = (n, j) => A[n][j] + (B[n][j] - A[n][j]) * f; U.uL.value.setRGB(v('L', 0), v('L', 1), v('L', 2)); U.uDisc.value.setRGB(v('disc', 0), v('disc', 1), v('disc', 2)); U.uN.value = Math.max(MP.stars ? .6 : 0, k - .7) / 1.3; for (const m of mats) m.envMapIntensity = m.env0 * mix('e') * (1 - dk * .55); flies.visible = U.uN.value > .01;
   }
   let gl, scene, sun, spot, q = 2, W = 1, Hh = 1, T = {}, ground, water, grass, leaves, flies, hemi, sky, frame = 0, half = THREE.HalfFloatType;
 
@@ -32,7 +32,7 @@ const GFX = (() => {
       const a = vn(x, y, 8, 1) * .5 + vn(x, y, 16, 2) * .3 + vn(x, y, 32, 3) * .2, b = vn(x, y, 64, 4) * .6 + vn(x, y, 128, 5) * .4, c = cell(x, y, 14), i = (y * S + x) * 4;
       d[i] = a * 255; d[i + 1] = b * 255; d[i + 2] = c * 255; d[i + 3] = (vn(x, y, 24, 7) * .6 + b * .4) * 255;
     }
-    const t = new THREE.DataTexture(d, S, S, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+    const t = new THREE.DataTexture(d, S, S, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
   })();
 
   const mapData = new Float32Array(N * N * 4), map = new THREE.DataTexture(mapData, N, N, THREE.RGBAFormat, THREE.FloatType);
@@ -57,21 +57,21 @@ const GFX = (() => {
     const [n, sp, sd, P, Dl, C, Gl, I] = lod === undefined ? SKINS[k] : SKINS[k][lod], p = Float32Array.from(new Int16Array(raw(P)), v => v / 32767 * sp), d = Dl && Float32Array.from(new Int8Array(raw(Dl)), v => v / 127 * sd), c = Float32Array.from(new Uint8Array(raw(C)), v => (v / 255) ** 2), e = Float32Array.from(new Uint8Array(raw(Gl)), v => v ? SKIN_GLOW[v - 1] : 0), g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(p, 3)); if (d) g.setAttribute('dl', new THREE.BufferAttribute(d, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('glow', new THREE.BufferAttribute(e, 1)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(raw(I)), 1)); g.computeVertexNormals(); return g;
   }
-  function pbr({ rough = .75, metal = 0, bump = .05, scale = .35, glow = 0, key = 'p', tree, rim, life } = {}) {
+  function pbr({ rough = .75, metal = 0, bump = .05, scale = .35, glow = 0, key = 'p', tree, rim, life, fade } = {}) {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: metal, envMapIntensity: metal ? 1.5 : .55, side: tree ? THREE.DoubleSide : THREE.FrontSide }); m.env0 = m.envMapIntensity; mats.push(m);
-    const own = { uB: { value: bump }, uS: { value: scale }, uG: { value: glow } };
+    const own = { uB: { value: bump }, uS: { value: scale }, uG: { value: glow }, ...(fade ? { uFd: m.fade = { value: 0 } } : {}) };
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, own, { uD: U.uD, uT: U.uT, uN: U.uN, uP: U.uP, uSunD: U.uSunD, uSunL: { value: SUNC } });
       s.vertexShader = (life ? LIFE_A : 'uniform float uT;') + 'attribute float glow;varying float vG;varying vec3 vO,vN0;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (life ? 'objectNormal=lifeT(objectNormal,position.y);' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvG=glow;vO=position;vN0=normal;' + (life ? LIFE_P : '') + (tree ? `
 #ifdef USE_INSTANCING
  if(glow<-.5){float ph=instanceMatrix[3].x*.7+instanceMatrix[3].z*.5,hy=position.y;transformed.x+=(sin(uT*1.3+ph)*.022*hy+sin(uT*3.7+ph+dot(position,vec3(5.,3.,4.)))*.03);transformed.z+=cos(uT*1.05+ph)*.016*hy;}
 #endif` : ''));
-      s.fragmentShader = 'uniform sampler2D uD;uniform float uB,uS,uG,uN;uniform vec3 uP,uSunD,uSunL;varying float vG;varying vec3 vO,vN0;\n' + BUMP + '\n' + s.fragmentShader.replace('#include <normal_fragment_maps>', `
+      s.fragmentShader = 'uniform sampler2D uD;uniform float uB,uS,uG,uN;uniform vec3 uP,uSunD,uSunL;varying float vG;varying vec3 vO,vN0;\n' + (fade ? 'uniform float uFd;' : '') + BUMP + '\n' + s.fragmentShader.replace('#include <normal_fragment_maps>', `${fade ? 'if(uFd>fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))+.01)discard;' : ''}
         vec3 tw=abs(normalize(vN0));tw/=tw.x+tw.y+tw.z;vec4 dt=texture2D(uD,vO.zy*uS)*tw.x+texture2D(uD,vO.xz*uS)*tw.y+texture2D(uD,vO.xy*uS)*tw.z;
         ${tree ? `
         // koks starp kameru un varoni izplēn punktiņos
         vec3 hv=(viewMatrix*vec4(uP+vec3(0.,1.4,0.),1.)).xyz,pv=-vViewPosition;float ht=dot(pv,hv)/dot(hv,hv),hd=length(pv-hv*ht);
-        float fade=ht<.93?smoothstep(1.7,3.4,hd):1.;fade=min(fade,smoothstep(2.,6.,length(pv)));if(fade<fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))+.01)discard;
+        float fade=ht<.93?smoothstep(1.7,3.4,hd):1.;fade=min(fade,smoothstep(2.,6.,length(pv)));if(fade<.995&&fade<fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))+.01)discard;
         if(vG<-.5)normal=normalize(vNormal);else ` : ''}normal=bumpN(-vViewPosition,normal,dt.r*.6+dt.g*.4,uB);
         diffuseColor.rgb*=.72+.56*dt.r;roughnessFactor=clamp(roughnessFactor+(dt.a-.5)*.55,.12,1.);`)
         .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=vColor*((vG>.01&&vG<.1?uN*2.2:max(vG,0.))+uG);${rim ? `totalEmissiveRadiance+=vec3(${rim.map(v => v.toFixed(2))})*pow(1.-abs(dot(normal,normalize(vViewPosition))),2.6)*(.16+uN*.75);` : ''}
@@ -195,11 +195,13 @@ const GFX = (() => {
       c=mix(vec3(l),c,1.16-hurt*.75);c=mix(c,c*c*(3.-2.*c),.22);vec2 q=v-.5;c*=1.-dot(q,q)*.36;c=mix(c,c*vec3(1.15,.75,.75),hurt);gl_FragColor=vec4(c,dot(c,vec3(.3,.59,.11)));}`);
   const fxaa = pass({ t: { value: null }, px: { value: new THREE.Vector2() }, uT: U.uT, uR: { value: 1 } }, `uniform sampler2D t;uniform vec2 px;uniform float uT,uR;float b2(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}void main(){if(uR>.5){vec3 k=texture2D(t,v).rgb;float g=b2(gl_FragCoord.xy*.5)*.25+b2(gl_FragCoord.xy);k=mix(vec3(dot(k,vec3(.3,.59,.11))),k,1.12);gl_FragColor=vec4(floor(k*44.+g*.8+.05)/44.,1.);return;}vec4 m=texture2D(t,v);float a=texture2D(t,v+px*vec2(-1.,-1.)).a,b=texture2D(t,v+px*vec2(1.,-1.)).a,c=texture2D(t,v+px*vec2(-1.,1.)).a,d=texture2D(t,v+px).a,lo=min(m.a,min(min(a,b),min(c,d))),hi=max(m.a,max(max(a,b),max(c,d)));
     vec3 o=m.rgb;if(hi-lo>.04){vec2 g=vec2(-(a+b)+c+d,a+c-b-d);g=clamp(g/(min(abs(g.x),abs(g.y))+max((a+b+c+d)*.03,.008)),-8.,8.)*px;vec3 A=.5*(texture2D(t,v-g/6.).rgb+texture2D(t,v+g/6.).rgb),B=A*.5+.25*(texture2D(t,v-g*.5).rgb+texture2D(t,v+g*.5).rgb);float l=dot(B,vec3(.3,.59,.11));o=l<lo||l>hi?A:B;}
-    o+=(fract(sin(dot(gl_FragCoord.xy+fract(uT)*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*.018;gl_FragColor=vec4(o,1.);}`);
+    o+=(fract(sin(dot(gl_FragCoord.xy+fract(uT)*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*.006;gl_FragColor=vec4(o,1.);}`);
   const rt = (w, h, type = half, depth = false) => new THREE.WebGLRenderTarget(Math.max(2, w | 0), Math.max(2, h | 0), { type, depthBuffer: depth, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+  const ms = (w, h) => { const m = new THREE.WebGLMultisampleRenderTarget(Math.max(2, w | 0), Math.max(2, h | 0), { type: half, depthBuffer: true, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); m.samples = 4; return m; };
+  let aa = false;
   function size(w, h) {
     W = w; Hh = h; for (const k in T) [].concat(T[k]).forEach(t => { if (t.depthTexture) t.depthTexture.dispose(); t.dispose(); }); T = {};
-    T.main = rt(w, h, half, true); T.main.depthTexture = new THREE.DepthTexture(w | 0, h | 0, THREE.UnsignedIntType); T.ldr = rt(w, h, THREE.UnsignedByteType);
+    T.main = aa && gl.capabilities.isWebGL2 ? ms(w, h) : rt(w, h, half, true); T.main.depthTexture = new THREE.DepthTexture(w | 0, h | 0, THREE.UnsignedIntType); T.ldr = rt(w, h, THREE.UnsignedByteType);
     T.b = [2, 4, 8, 16, 32].map(k => rt(w / k, h / k)); T.u = [2, 4, 8, 16].map(k => rt(w / k, h / k)); T.vol = rt(w / (q > 1 ? 3 : 4), h / (q > 1 ? 3 : 4)); T.ref = rt(w / (q > 1 ? 2 : 3), h / (q > 1 ? 2 : 3), half, true);
   }
   function quality(v) { q = v; if (grass) grass.geometry.instanceCount = [900, 2000, 3400][q]; if (leaves) leaves.visible = q > 0 && U.uW.value === 0; if (sun) { const s = q > 1 ? 2048 : 1024; if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } } }
@@ -258,5 +260,5 @@ const GFX = (() => {
     const c = comp.uniforms; c.t.value = T.main.texture; c.bl.value = src.texture; c.vo.value = T.vol.texture; c.vp.value.set(1 / T.vol.width, 1 / T.vol.height); c.on.value.set(1, q > 0 ? 1 : 0); c.hurt.value = hurt; run(comp, T.ldr);
     fxaa.uniforms.t.value = T.ldr.texture; fxaa.uniforms.px.value.set(1 / T.ldr.width, 1 / T.ldr.height); run(fxaa, null);
   }
-  return { marks, skin, deep, retro: v => { fxaa.uniforms.uR.value = v ? 1 : 0; }, WL, lin, mood, get night() { return U.uN.value; }, pbr, init, terrain, size, quality, render, shade, get q() { return q; }, info: () => gl.info };
+  return { marks, skin, deep, dark, retro: v => { fxaa.uniforms.uR.value = v ? 1 : 0; }, WL, lin, mood, get night() { return U.uN.value; }, pbr, init, terrain, size, quality, render, shade, get q() { return q; }, get msaa() { return aa; }, set msaa(v) { aa = !!v; }, info: () => gl.info };
 })();

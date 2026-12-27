@@ -1,4 +1,12 @@
 LANG.pl = {
+"You found a cave!": "Znalazłeś jaskinię!",
+"Cave": "Jaskinia",
+"Map": "Mapa",
+"Explored: #%": "Odkryto: #%",
+"Healing fire": "Leczniczy ogień",
+"The cave is empty now. Take the treasure!": "Jaskinia jest pusta. Weź skarb!",
+"Every map hides one cave. Walk in and its master wakes up. It cannot leave the cave, so you can run out and rest. Beat it for a chest with # items.": "Każda mapa kryje jedną jaskinię. Wejdź, a obudzi się jej pan. Nie może jej opuścić, więc możesz wybiec i odpocząć. Pokonaj go i zdobądź skrzynię z # przedmiotami.",
+"Dark places are not explored yet. Tap the small map to open the big one.": "Ciemne miejsca nie są jeszcze odkryte. Dotknij małej mapy, aby otworzyć dużą.",
 "The statue wakes in #": "Posąg obudzi się za #",
 "The statue is awake!": "Posąg się obudził!",
 "It wakes after # minutes": "Budzi się po # minutach",

@@ -1,4 +1,10 @@
 LANG.is = {
+"You found a cave!": "Þú fannst helli!",
+"Cave": "Hellir",
+"Map": "Kort",
+"Explored: #%": "Kannað: #%",
+"Healing fire": "Lækningareldur",
+"The cave is empty now. Take the treasure!": "Hellirinn er tómur. Taktu fjársjóðinn!",
 "The statue wakes in #": "Styttan vaknar eftir #",
 "The statue is awake!": "Styttan er vöknuð!",
 "It wakes after # minutes": "Hún vaknar eftir # mínútur",

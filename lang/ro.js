@@ -1,4 +1,10 @@
 LANG.ro = {
+"You found a cave!": "Ai găsit o peșteră!",
+"Cave": "Peșteră",
+"Map": "Hartă",
+"Explored: #%": "Explorat: #%",
+"Healing fire": "Foc vindecător",
+"The cave is empty now. Take the treasure!": "Peștera e goală. Ia comoara!",
 "The statue wakes in #": "Statuia se trezește în #",
 "The statue is awake!": "Statuia s-a trezit!",
 "It wakes after # minutes": "Se trezește după # minute",

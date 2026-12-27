@@ -1,4 +1,10 @@
 LANG.pt = {
+"You found a cave!": "Encontraste uma caverna!",
+"Cave": "Caverna",
+"Map": "Mapa",
+"Explored: #%": "Explorado: #%",
+"Healing fire": "Fogo curativo",
+"The cave is empty now. Take the treasure!": "A caverna está vazia. Leva o tesouro!",
 "The statue wakes in #": "A estátua acorda em #",
 "The statue is awake!": "A estátua acordou!",
 "It wakes after # minutes": "Ela acorda após # minutos",

@@ -1,4 +1,10 @@
 LANG.nl = {
+"You found a cave!": "Je hebt een grot gevonden!",
+"Cave": "Grot",
+"Map": "Kaart",
+"Explored: #%": "Verkend: #%",
+"Healing fire": "Genezend vuur",
+"The cave is empty now. Take the treasure!": "De grot is leeg. Pak de schat!",
 "The statue wakes in #": "Het standbeeld ontwaakt over #",
 "The statue is awake!": "Het standbeeld is wakker!",
 "It wakes after # minutes": "Het ontwaakt na # minuten",

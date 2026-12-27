@@ -402,6 +402,8 @@ const TIERS = [[1, 1, 1, 1, 1], [1.08, 1.04, 1.03, 1.2, 1.3], [1.18, 1.08, 1.06,
   .map(([hp, dmg, q, g, m], i) => ({ w: floor3(i), s: i % 3, n: `${['Earth', 'Heaven', 'Hell'][floor3(i)]} ${i % 3 + 1}`, hp, dmg, q, g, m, b: MIDS[i % 3], end: TIMES[i % 3] }));
 function floor3(i) { return Math.floor(i / 3); }
 // cast: monstrs: [no kuras sekundes, cik bieži]; Zemei paliek FOES noklusējumi
+// alas saimnieki: vārds, modelis, izmērs, palīgi
+const DENS = [['Polyphemus of the Cave', 'cyclops', 3, 'goblin'], ['Ladon the Hundred Heads', 'hydra', 3.7, 'harpy'], ['Cacus the Cave Fire', 'magma', 3.3, 'imp']];
 const WORLDS = [
   { n: 'Earth', d: 'A forest with a winding trail', css: '#7fd05a', arena: [['goblin', 'skeleton'], ['scorpion', 'mummy'], ['lion', 'wolf']],
     mini: [['Snaggle the Goblin King', 'goblin', 2.5], ['The Calydonian Boar', 'boar', 2.1], ['The Nemean Lion', 'lion', 1.8], ['Pan the Trickster', 'satyr', 2.4], ['Old Father Oak', 'treant', 1.8]],
@@ -445,5 +447,7 @@ const TUTS = {
   trove: ['chest3', 'Boss chest', 'Bosses leave a red chest. Walk up to it and it opens by itself. A big boss gives 3 items, a mini boss gives 1.'],
   idol: ['globe2', 'Statue of Atlas', 'It wakes after 8 minutes. Stand in the circle. First you pick 1 of 3 items, then the big boss comes. Fast flyers join the fight, first 10x stronger, then 100x. Beat the boss and they are gone.'],
   gate: ['gate2', 'The gate is open', 'Walk between the legs of the statue to finish the stage. Ghosts keep coming, stronger every second, until you leave or die.'],
+  cave: ['skull', 'Cave', 'Every map hides one cave. Walk in and its master wakes up. It cannot leave the cave, so you can run out and rest. Beat it for a chest with 3 items.'],
+  map: ['scroll', 'Map', 'Dark places are not explored yet. Tap the small map to open the big one.'],
   secret: ['question', 'Secrets', 'Every map hides owls, an old map and something strange. Leave the trail and listen for a soft chime. Secrets count as quests.']
 };

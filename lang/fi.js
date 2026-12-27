@@ -1,4 +1,10 @@
 LANG.fi = {
+"You found a cave!": "Löysit luolan!",
+"Cave": "Luola",
+"Map": "Kartta",
+"Explored: #%": "Tutkittu: #%",
+"Healing fire": "Parantava tuli",
+"The cave is empty now. Take the treasure!": "Luola on tyhjä. Ota aarre!",
 "The statue wakes in #": "Patsas herää # kuluttua",
 "The statue is awake!": "Patsas on hereillä!",
 "It wakes after # minutes": "Se herää # minuutin jälkeen",

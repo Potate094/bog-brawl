@@ -1,4 +1,10 @@
 LANG.el = {
+"You found a cave!": "Βρήκες μια σπηλιά!",
+"Cave": "Σπηλιά",
+"Map": "Χάρτης",
+"Explored: #%": "Εξερευνήθηκε: #%",
+"Healing fire": "Θεραπευτική φωτιά",
+"The cave is empty now. Take the treasure!": "Η σπηλιά άδειασε. Πάρε τον θησαυρό!",
 "The statue wakes in #": "Το άγαλμα ξυπνά σε #",
 "The statue is awake!": "Το άγαλμα ξύπνησε!",
 "It wakes after # minutes": "Ξυπνά μετά από # λεπτά",

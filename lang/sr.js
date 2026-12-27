@@ -1,4 +1,10 @@
 LANG.sr = {
+"You found a cave!": "Пронашао си пећину!",
+"Cave": "Пећина",
+"Map": "Мапа",
+"Explored: #%": "Истражено: #%",
+"Healing fire": "Исцељујућа ватра",
+"The cave is empty now. Take the treasure!": "Пећина је празна. Узми благо!",
 "The statue wakes in #": "Статуа се буди за #",
 "The statue is awake!": "Статуа се пробудила!",
 "It wakes after # minutes": "Буди се после # минута",

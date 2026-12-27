@@ -1,4 +1,10 @@
 LANG.hu = {
+"You found a cave!": "Találtál egy barlangot!",
+"Cave": "Barlang",
+"Map": "Térkép",
+"Explored: #%": "Felfedezve: #%",
+"Healing fire": "Gyógyító tűz",
+"The cave is empty now. Take the treasure!": "A barlang üres. Vidd a kincset!",
 "The statue wakes in #": "A szobor # múlva ébred",
 "The statue is awake!": "A szobor felébredt!",
 "It wakes after # minutes": "# perc után ébred fel",

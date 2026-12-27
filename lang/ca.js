@@ -1,4 +1,10 @@
 LANG.ca = {
+"You found a cave!": "Has trobat una cova!",
+"Cave": "Cova",
+"Map": "Mapa",
+"Explored: #%": "Explorat: #%",
+"Healing fire": "Foc curatiu",
+"The cave is empty now. Take the treasure!": "La cova és buida. Agafa el tresor!",
 "The statue wakes in #": "L'estàtua es desperta d'aquí a #",
 "The statue is awake!": "L'estàtua s'ha despertat!",
 "It wakes after # minutes": "Es desperta al cap de # minuts",

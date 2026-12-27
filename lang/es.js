@@ -1,4 +1,12 @@
 LANG.es = {
+"You found a cave!": "¡Has encontrado una cueva!",
+"Cave": "Cueva",
+"Map": "Mapa",
+"Explored: #%": "Explorado: #%",
+"Healing fire": "Fuego curativo",
+"The cave is empty now. Take the treasure!": "La cueva está vacía. ¡Toma el tesoro!",
+"Every map hides one cave. Walk in and its master wakes up. It cannot leave the cave, so you can run out and rest. Beat it for a chest with # items.": "Cada mapa esconde una cueva. Entra y su amo despertará. No puede salir, así que puedes huir y descansar. Véncelo y obtén un cofre con # objetos.",
+"Dark places are not explored yet. Tap the small map to open the big one.": "Las zonas oscuras aún no están exploradas. Toca el mapa pequeño para abrir el grande.",
 "The statue wakes in #": "La estatua despierta en #",
 "The statue is awake!": "¡La estatua ha despertado!",
 "It wakes after # minutes": "Despierta a los # minutos",

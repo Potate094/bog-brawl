@@ -1,4 +1,10 @@
 LANG.sk = {
+"You found a cave!": "Našiel si jaskyňu!",
+"Cave": "Jaskyňa",
+"Map": "Mapa",
+"Explored: #%": "Preskúmané: #%",
+"Healing fire": "Liečivý oheň",
+"The cave is empty now. Take the treasure!": "Jaskyňa je prázdna. Vezmi si poklad!",
 "The statue wakes in #": "Socha sa zobudí o #",
 "The statue is awake!": "Socha sa zobudila!",
 "It wakes after # minutes": "Zobudí sa po # minútach",

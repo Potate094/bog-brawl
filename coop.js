@@ -1,7 +1,7 @@
 // Savienojums spēlei kopā. Divi ceļi: artefakta istaba (claude.ai lapā) vai tiešs savienojums starp ierīcēm (PeerJS).
 // LINK.open(code, host, cb) -> { send(obj), close() }; cb: msg(from, obj), up(), fail(iemesls), gone(from)
 const LINK = (() => {
-  const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PRE = 'bogbrawl-v13-'; let room_, js;
+  const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PRE = 'bogbrawl-v14-'; let room_, js;
   const code = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), v => ABC[v % ABC.length]).join('');
   const clean = t => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
   const room = () => room_ || (room_ = window.claude && claude.use ? Promise.race([claude.use('room'), new Promise(r => setTimeout(() => r(null), 6000))]).catch(() => null) : Promise.resolve(null));

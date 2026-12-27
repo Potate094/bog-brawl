@@ -1,4 +1,10 @@
 LANG.bg = {
+"You found a cave!": "Намери пещера!",
+"Cave": "Пещера",
+"Map": "Карта",
+"Explored: #%": "Изследвано: #%",
+"Healing fire": "Лечебен огън",
+"The cave is empty now. Take the treasure!": "Пещерата е празна. Вземи съкровището!",
 "The statue wakes in #": "Статуята се събужда след #",
 "The statue is awake!": "Статуята се събуди!",
 "It wakes after # minutes": "Събужда се след # минути",

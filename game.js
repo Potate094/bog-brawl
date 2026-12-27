@@ -25,6 +25,7 @@ const opened = (t, k) => t === 'h' ? save.own.includes(k) : START[t].includes(k)
 // uzdevums tikai ieliek lietu veikalā; pēc tam to pērk par dimantiem
 const sale = () => ({ h: HEROES.filter(h => forSale('h', h.id)).length, w: Object.keys(WEAPONS).filter(k => forSale('w', k)).length, b: Object.keys(PASSIVES).filter(k => forSale('b', k)).length });
 function buyIt(t, k) { const c = price(t, k); if (!forSale(t, k) || save.gems < c) { sfx('deny'); return false; } save.gems -= c; t === 'h' ? save.own.push(k) : save.buy.push(t + '_' + k); G = null; medals(); store(); sfx('chest'); return true; }
+if (!save.aa) { save.aa = 1; save.look = 1; } // gludas malas tagad ir parastais izskats
 save.tut = save.tut || {}; save.eggs = save.eggs || {}; // redzētās pamācības un atrastās pūces
 const kind = a => a.h ? 'h' : a.w ? 'w' : a.b ? 'b' : '';
 const dias = n => `${n} diamond${n === 1 ? '' : 's'}`;
@@ -58,14 +59,27 @@ function H(x, z) {
   if (MP.flatPath && h > .4) { q0 = path(x, z); if (q0 < 11) { const u = clamp((11 - q0) / 5, 0, 1); h += (.4 - h) * u * u * (3 - 2 * u); } } // kanjonos taka iet pa ieleju
   if (h < -2.2) h = -2.2 - (1 - exp((h + 2.2) * .7)) * 1.15; // ezeri, mākoņu bedres vai lava
   if (h < -1.4) { const q = path(x, z); if (q < 7) { const u = clamp((7 - q) / 4, 0, 1); h += (-1.4 - h) * u * u * (3 - 2 * u); } } // taka vienmēr sausa
+  if (DEN) { const q = (x - DEN.x) ** 2 + (z - DEN.z) ** 2; if (q < 1156) { const r = sqrt(q), u = clamp((34 - r) / 11, 0, 1); h += (DEN.y - h) * u * u * (3 - 2 * u); if (r < 19) h += MAPS.denFloor(r); } } // ala: līdzena vieta kalnam un iedziļināta grīda
   return d > R - 5 ? h - (d - R + 5) ** 2 * .06 : h;
 }
+/* katrā kartē viena ala; vieta atkarīga tikai no kartes, tāpēc visiem spēlētājiem tā ir viena un tā pati */
+let DEN = null; const denR = o => DEN ? hypot(o.x - DEN.x, o.z - DEN.z) : 999, denAt = (a, r) => ({ x: DEN.x + sin(DEN.ry + a) * r, z: DEN.z + cos(DEN.ry + a) * r });
+function digDen() {
+  DEN = null; const r = seeded(977 + WD * 31 + ST * 7); let b = null, bs = -1e9;
+  for (let i = 0; i < 260; i++) {
+    const a = r() * PI * 2, d = 84 + r() * 80, x = cos(a) * d, z = sin(a) * d, w = min(27, path(x, z)); if (w < 17) continue; let ry = 0, m = 1e9; for (let k = 0; k < 24; k++) { const t = k * PI / 12, q = path(x + sin(t) * 31, z + cos(t) * 31); if (q < m) { m = q; ry = t; } }
+    const y = H(x + sin(ry) * 34, z + cos(ry) * 34), s = w * 1.5 - m - abs(y - 2) * .8 - abs(H(x, z) - y) * .3; if (s > bs) { bs = s; b = { x, z, ry, y: clamp(y, 1.4, 6) }; }
+  }
+  DEN = b;
+}
+digDen();
+const DENC = ['#6a5f52', '#b4b8d0', '#4a343a'].map(q => new THREE.Color(q));
 const landG = new THREE.PlaneGeometry(540, 540, 270, 270).rotateX(-PI / 2);
 function land() {
   const g = landG, p = g.attributes.position, c = [], t = new THREE.Color(), [lo, mid, hi, moss, trail] = MP.c.map(q => new THREE.Color(q));
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i), y = H(x, z); p.setY(i, y);
-    t.copy(mid).lerp(y < 1 ? lo : hi, clamp(abs(y - 1) / (y < 1 ? 5 : 10), 0, 1)).lerp(moss, clamp(sin(x * .13) * cos(z * .11 + 2) * 1.3, 0, .75)).lerp(trail, clamp((3.1 - path(x, z)) / 1.3, 0, 1)).multiplyScalar(.985 + random() * .03); t.convertSRGBToLinear(); c.push(t.r, t.g, t.b);
+    t.copy(mid).lerp(y < 1 ? lo : hi, clamp(abs(y - 1) / (y < 1 ? 5 : 10), 0, 1)).lerp(moss, clamp(sin(x * .13) * cos(z * .11 + 2) * 1.3, 0, .75)).lerp(trail, clamp((3.1 - path(x, z)) / 1.3, 0, 1)); { const r = denR({ x, z }), f = DEN ? hypot(x - denAt(0, 25).x, z - denAt(0, 25).z) : 99; if (r < 22 || f < 8) t.lerp(DENC[WD], max(clamp((22 - r) / 3, 0, 1), clamp((8 - f) / 4, 0, .8))); } t.multiplyScalar(.985 + random() * .03); t.convertSRGBToLinear(); c.push(t.r, t.g, t.b);
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); p.needsUpdate = true; g.computeVertexNormals(); GFX.terrain(g, WD, MP);
 }
@@ -124,40 +138,50 @@ pools.flame = new Pool(WORLD_GEO.flame, 190, new THREE.MeshBasicMaterial({ verte
 /* koki un akmeņi */
 const cells = new Map(), key = (x, z) => floor((x + 300) / 6) * 1000 + floor((z + 300) / 6);
 let flora = [];
+let MARKS_ = [];
 function plantAll() {
   for (const f of flora) { scene.remove(f.mesh); f.mesh.dispose(); } flora = []; cells.clear(); let seed = 7 + WD * 13 + ST * 101; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   // katram augam sava matrica; plants() katru kadru bufera sākumā saliek tikai redzamos
   const field = (kind, n, shadow, leaf) => { const mesh = new THREE.InstancedMesh(MAPS.geo(kind, leaf), matT, n), f = { mesh, l: [], shadow }; mesh.frustumCulled = false; mesh.castShadow = shadow; mesh.receiveShadow = true; scene.add(mesh); flora.push(f); return f; };
-  const marks = [], put = t => { const c = key(t.x, t.z); cells.has(c) ? cells.get(c).push(t) : cells.set(c, [t]); };
+  const marks = MARKS_ = [{ x: DEN.x, z: DEN.z, r: 25, k: 'den' }, { ...denAt(0, 30), r: 9, k: '' }], put = t => { const c = key(t.x, t.z); cells.has(c) ? cells.get(c).push(t) : cells.set(c, [t]); };
   // lielie objekti: tālu cits no cita, prom no takas, ar vairākām sadursmju vietām
   for (const [kind, n0, sc, rad, hit] of MP.big) {
-    const n = ceil(n0 * 1.9), f = field(kind, n, true);
+    const n = ceil(n0 * 1.3), f = field(kind, n, true);
     for (let i = 0; i < n; i++) {
-      let x, z, g = 0, ok; do { const a = r() * PI * 2, d = 20 + sqrt(r()) * (R - 32); x = cos(a) * d; z = sin(a) * d; const y = H(x, z); ok = path(x, z) > rad * .7 + 2.5 && y > GFX.WL + (kind === 'hut' ? -.9 : .25) && !marks.some(m => hypot(m.x - x, m.z - z) < m.r + rad + 7) && max(...[0, 1, 2, 3].map(q => abs(H(x + cos(q * 1.571) * rad * .6, z + sin(q * 1.571) * rad * .6) - y))) < (g > 150 ? 3.2 : 1.5); } while (!ok && g++ < 260); if (!ok) continue;
-      const s = sc[0] + r() * (sc[1] - sc[0]), ry = r() * 6.28, t = { x, z, s, ry, r: 0, tall: true, big: 1, mesh: f.mesh, m: new Float32Array(16) }, c = cos(ry), q = sin(ry); marks.push({ x, z, r: rad * s }); f.l.push(t); setTree(t);
+      let x, z, g = 0, ok; do { const a = r() * PI * 2, d = 20 + sqrt(r()) * (R - 32); x = cos(a) * d; z = sin(a) * d; const y = H(x, z); ok = path(x, z) > rad * .7 + 2.5 && y > GFX.WL + (kind === 'hut' ? -.9 : .25) && !marks.some(m => hypot(m.x - x, m.z - z) < m.r + rad + 17) && max(...[0, 1, 2, 3].map(q => abs(H(x + cos(q * 1.571) * rad * .6, z + sin(q * 1.571) * rad * .6) - y))) < (g > 150 ? 3.2 : 1.5); } while (!ok && g++ < 260); if (!ok) continue;
+      const s = sc[0] + r() * (sc[1] - sc[0]), ry = r() * 6.28, t = { x, z, s, ry, r: 0, tall: true, big: 1, mesh: f.mesh, m: new Float32Array(16) }, c = cos(ry), q = sin(ry); marks.push({ x, z, r: rad * s, k: kind }); f.l.push(t); setTree(t);
       for (const [a, b, w] of hit) put({ x: x + (a * c + b * q) * s, z: z + (b * c - a * q) * s, r: w * s, s: s * 2, tall: true });
     }
   }
+  for (let a = .4; a < PI * 2 - .4; a += .108) put({ ...denAt(a, 19.3), r: 2.4, s: 4, tall: true, den: 1 }); // alas sienas
+  const thin = new Map(), tight = (x, z, w) => { const a = floor(x / 8), b = floor(z / 8); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const t of thin.get((a + i) * 999 + b + j) || []) if (hypot(t.x - x, t.z - z) < max(w, t.w)) return true; return false; };
   const add = (kind, n, sc, rad, leaf, wet) => {
-    const f = field(kind, n, true, leaf);
+    const f = field(kind, n, true, leaf), gap = kind === 'rock' || kind === 'spike' || kind === 'stump' ? 6.4 : 5.6;
     for (let i = 0; i < n; i++) {
-      let x, z; do { const a = r() * PI * 2, d = sqrt(r()) * (R - 3); x = cos(a) * d; z = sin(a) * d; } while (hypot(x, z) < 13 || path(x, z) < 4.6 || H(x, z) < GFX.WL + (wet ? -.75 : kind === 'rock' ? -.6 : .3) || marks.some(m => hypot(m.x - x, m.z - z) < m.r + rad * 2));
-      const s = sc[0] + r() * (sc[1] - sc[0]), t = { x, z, s, ry: r() * 6, r: rad * s, tall: kind !== 'rock', mesh: f.mesh, m: new Float32Array(16) }; f.l.push(t); setTree(t); put(t);
+      let x, z, g = 0; do { const a = r() * PI * 2, d = sqrt(r()) * (R - 3); x = cos(a) * d; z = sin(a) * d; } while (hypot(x, z) < 13 || path(x, z) < 4.6 || H(x, z) < GFX.WL + (wet ? -.75 : kind === 'rock' ? -.6 : .3) || marks.some(m => hypot(m.x - x, m.z - z) < m.r + rad * 2 + 2.5) || g++ < 60 && tight(x, z, gap)); if (g > 60) continue;
+      const s = sc[0] + r() * (sc[1] - sc[0]), t = { x, z, s, ry: r() * 6, r: rad * s, tall: kind !== 'rock', mesh: f.mesh, m: new Float32Array(16) }; f.l.push(t); setTree(t); put(t); const c = floor(x / 8) * 999 + floor(z / 8); thin.has(c) ? thin.get(c).push({ x, z, w: gap }) : thin.set(c, [{ x, z, w: gap }]);
     }
   };
   // sīkie augi bez sadursmēm; ok(h) nosaka, kādā augstumā aug
   const OK = { dry: h => h > GFX.WL + .4, high: h => h > 0, reed: h => h > GFX.WL - .5 && h < GFX.WL + .15, lily: h => h < GFX.WL - .4, cloud: h => h > GFX.WL - .3 };
   const deco = (kind, n, sc, rule, shadow = false, leaf) => {
     const ok = OK[rule], y0 = rule === 'lily' ? GFX.WL + .03 : undefined, f = field(kind, n, shadow, leaf); if (kind !== 'reed') f.mesh.layers.set(1); let cx = 0, cz = 0, left = 0;
-    for (let i = 0; i < n; i++) { let x, z, g = 0; do { if (left-- <= 0 || g > 6) { const a = r() * PI * 2, d = sqrt(r()) * (R - 2); cx = cos(a) * d; cz = sin(a) * d; left = 5 + r() * 9; g = 0; } g++; x = cx + (r() - .5) * 7; z = cz + (r() - .5) * 7; } while (!ok(H(x, z)) || path(x, z) < 3.2 || hypot(x, z) < 6 || hypot(x, z) > R);
+    for (let i = 0; i < n; i++) { let x, z, g = 0; do { if (left-- <= 0 || g > 6) { const a = r() * PI * 2, d = sqrt(r()) * (R - 2); cx = cos(a) * d; cz = sin(a) * d; left = 5 + r() * 9; g = 0; } g++; x = cx + (r() - .5) * 7; z = cz + (r() - .5) * 7; } while (!ok(H(x, z)) || path(x, z) < 3.2 || hypot(x, z) < 6 || hypot(x, z) > R || denR({ x, z }) < 24);
       const s = sc[0] + r() * (sc[1] - sc[0]); D.position.set(x, y0 === undefined ? H(x, z) - .04 : y0 + r() * .015, z); D.rotation.set(0, r() * 6.28, 0); D.scale.setScalar(s); D.updateMatrix(); f.l.push({ x, z, s, m: new Float32Array(D.matrix.elements) }); }
   };
   if (window.dumpis) window.MARKS = marks;
-  for (const [k, n, ...q] of MP.add) add(k, ceil(n * 2), ...q);
+  for (const [k, n, ...q] of MP.add) add(k, ceil(n * 1.7), ...q);
   for (const [k, n, ...q] of MP.deco) deco(k, ceil(n * 1.8), ...q);
 }
 plantAll();
-function setWorld(w, s = 0) { if (w === WD && s === ST && !CO.seed) return; WD = w; ST = s; MP = MAPS.list[w * 3 + s]; land(); plantAll(); LAND = chart(); }
+/* alas kalns: ārpuse izšķīst, kad varonis ir iekšā; iekšpuses sienas redzamas tikai no iekšas, tāpēc kamera redz cauri tuvākajai */
+const matDen = GFX.pbr({ key: 'dn', bump: .12, scale: .3, rough: .92, fade: 1 }), matIn = GFX.pbr({ key: 'di', bump: .12, scale: .3, rough: .85 }); let den = null, denK = 0;
+function denMesh() {
+  if (!den) { den = new THREE.Group(); den.o = new THREE.Mesh(undefined, matDen); den.i = new THREE.Mesh(undefined, matIn); for (const m of [den.o, den.i]) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; den.add(m); } scene.add(den); den.g = []; }
+  const g = den.g[WD] || (den.g[WD] = MAPS.cave(WD)); den.o.geometry = g.out; den.i.geometry = g.inn; den.position.set(DEN.x, DEN.y, DEN.z); den.rotation.y = DEN.ry; den.updateMatrixWorld(true);
+}
+denMesh();
+function setWorld(w, s = 0) { if (w === WD && s === ST && !CO.seed) return; WD = w; ST = s; MP = MAPS.list[w * 3 + s]; digDen(); land(); plantAll(); denMesh(); LAND = chart(); }
 function setTree(t) { D.position.set(t.x, H(t.x, t.z) - .15, t.z); D.rotation.set(0, t.ry, 0); D.scale.set(t.s, t.s, t.s); D.updateMatrix(); t.m.set(D.matrix.elements); }
 const eyeM = new THREE.Matrix4(), eyeF = new THREE.Frustum();
 function plants() { // tikai sānu un tuvā plakne: ūdens spogulī redz arī to, kas ir virs ekrāna malas
@@ -209,7 +233,7 @@ let W = 1, HH = 1, Z = 1, turned = false; // spēles laukuma izmērs; turned: te
 let mode = 'menu', G, S, yaw = 0, pitch = .5, shake = 0, clock = 0;
 const p = { x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, dir: 0, ground: true, jumps: 0, slide: false, sq: 0 }, inp = { x: 0, y: 0, slide: false, jump: 0 };
 /* ---------- spēle kopā: saimnieka ierīce vada briesmoņus, katrs spēlētājs pats rēķina savu varoni un laupījumu ---------- */
-const CV = 13, A64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', PCOL = ['#ffd24a', '#7fd4ff', '#8dff8a', '#ff9ad8'], CS = ['run', 'air', 'slide', 'idle'];
+const CV = 14, A64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', PCOL = ['#ffd24a', '#7fd4ff', '#8dff8a', '#ff9ad8'], CS = ['run', 'air', 'slide', 'idle'];
 const num = (v, a = -1e9, b = 1e9) => { v = +v; return v === v ? min(b, max(a, v)) : 0; }, e2 = v => { v = clamp(Math.round(v), 0, 4095); return A64[v >> 6] + A64[v & 63]; }, d2 = (s, i) => (A64.indexOf(s[i]) << 6) + A64.indexOf(s[i + 1]), KS = () => CO.ks || (CO.ks = Object.keys(FOES)), HK = o => { const q = {}; for (const k in o) if (/^(k|o)$/.test(k)) q[k] = String(o[k]).slice(0, 6); else if (/^[a-z]{1,4}$/.test(k)) q[k] = num(o[k]); return q; };
 const CO = {
   on: 0, host: 0, guest: 0, run: 0, seed: 0, tier: 0, echo: 0, slot: 0, rid: 0, code: '', link: null, msg: '', mates: new Map(), q: [], dm: new Map(), acts: [], acc: 0, hb: 0, hit: -1,
@@ -262,10 +286,10 @@ const CO = {
     if (CO.guest) { const d = []; for (const e of G.foes) { const q = CO.dm.get(e.id), s = e.sl > (e.sl0 || 0) + .1 ? r1(e.sl) : 0, st = e.stone > G.t && !(e.st0 > G.t) ? r1(e.stone - G.t) : 0; if (s) e.sl0 = e.sl; if (st) e.st0 = e.stone; if (q || s || st) { const o = q || [0, 0, 0]; d.push([e.id, r1(o[0]), r1(o[1]), r1(o[2]), s, st]); } } CO.dm.clear(); const s = CO.me(); do CO.send({ k: 'u', r: CO.rid, s, d: d.splice(0, 90), a: CO.acts.splice(0, 20) }); while (d.length); return; }
     const ks = KS(); let f = ''; const b = []; for (const e of G.foes) { if (e.dead) continue; if (e.boss || e.mini) { const q = e.an; b.push([e.id, ks.indexOf(e.k), r1(e.x), r1(e.z), r2(e.s), Math.round(max(0, e.hp)), Math.round(e.max), (e.sl > 0 ? 1 : 0) | (e.stone > G.t ? 2 : 0) | (e.rage ? 4 : 0) | (e.fl > 0 ? 8 : 0) | (e.last ? 16 : 0), r1(e.ly || 0), r2(atan2(sin(e.face), cos(e.face))), e.boss || 0, e.n, q ? [q.k, r2(q.t), r2(q.w), r2(q.d), q.n || 1] : 0, r2(e.mv || 0), r1(e.dmg), e.loot || 0, r2(e.r)]); continue; } f += e2(e.id) + A64[ks.indexOf(e.k)] + A64[(e.el ? 1 : 0) | (e.sl > 0 ? 2 : 0) | (e.stone > G.t ? 4 : 0) | (e.fu ? e.fu > 10 ? 16 : 8 : 0) | (e.fl > 0 ? 32 : 0)] + e2((e.x + 250) * 8) + e2((e.z + 250) * 8) + A64[clamp(Math.ceil(e.hp / e.max * 63), 0, 63)] + A64[clamp(Math.round(e.s * 18), 0, 63)]; }
     for (let i = 0, l = [], n = 0; i <= CO.q.length; i++) { const a = CO.q[i], z = a ? JSON.stringify(a).length + 1 : 0; if (l.length && (!a || n + z > 3400)) { CO.send({ k: 'e', r: CO.rid, e: l }); l = []; n = 0; } if (a) { l.push(a); n += z; } } CO.q = [];
-    CO.send({ k: 's', r: CO.rid, t: r2(G.t), i: G.idol.st, md: G.midas, sw: r1(G.swarm), wv: r1(G.wave), fu: r1(G.fu), f, b, p: [[0, ...CO.me()], ...[...CO.mates.values()].filter(m => m.live).map(m => [m.slot, r1(m.tx), r1(m.ty), r1(m.tz), r2(m.td), max(0, CS.indexOf(m.st)), Math.round(m.hp * 100), m.down ? 1 : 0, r1(m.vx), r1(m.vz), -1])] });
+    CO.send({ k: 's', r: CO.rid, t: r2(G.t), i: G.idol.st, md: G.midas, sw: r1(G.swarm), wv: r1(G.wave), fu: r1(G.fu), dn: G.den.st, f, b, p: [[0, ...CO.me()], ...[...CO.mates.values()].filter(m => m.live).map(m => [m.slot, r1(m.tx), r1(m.ty), r1(m.tz), r2(m.td), max(0, CS.indexOf(m.st)), Math.round(m.hp * 100), m.down ? 1 : 0, r1(m.vx), r1(m.vz), -1])] });
   },
   snap(d) {
-    const df = num(d.t) - G.t; G.t += abs(df) > 1 ? df : df * .15; const o = G.idol, st = num(d.i, 0, 3); if (o.st < 3 && !(o.st === .5 && st < 1) && st !== o.st) { o.st = st; o.c = 0; o.in = false; } G.midas = floor(num(d.md, 0, 20)); G.swarm = num(d.sw, 0); G.wave = num(d.wv); G.fu = num(d.fu, 0);
+    const df = num(d.t) - G.t; G.t += abs(df) > 1 ? df : df * .15; const o = G.idol, st = num(d.i, 0, 3); if (o.st < 3 && !(o.st === .5 && st < 1) && st !== o.st) { o.st = st; o.c = 0; o.in = false; } G.midas = floor(num(d.md, 0, 20)); G.swarm = num(d.sw, 0); G.wave = num(d.wv); G.fu = num(d.fu, 0); G.den.st = num(d.dn, 0, 2);
     for (const q of (d.p || []).slice(0, 4)) { const m = CO.mates.get('s' + floor(num(q[0], 0, 3))); if (m && m.slot !== CO.slot) CO.pose(m, q.slice(1)); }
     const old = new Map(G.foes.map(e => [e.id, e])), f = String(d.f || '').slice(0, 4000), ks = KS(), Q = TIERS[G.tier], dm = 1.1 * Q.dmg * (1 + G.t / 60 * SLOW * .15), put = (id, k, x, z, mk) => { let e = old.get(id); if (e && e.k !== k) { old.delete(id); e.dead = true; e = null; } if (!e) { e = { id, k, x, z, y: H(x, z), kx: 0, kz: 0, fl: 0, sl: 0, a: rnd(0, 6), cd: 9, st: 0, up: 0, face: 0, ...mk() }; G.foes.push(e); } else old.delete(id); e.vx = (x - (e.tx === undefined ? x : e.tx)) * 10; e.vz = (z - (e.tz === undefined ? z : e.tz)) * 10; if (hypot(e.vx, e.vz) > 60) e.vx = e.vz = 0; if (hypot(x - e.x, z - e.z) > 14) { e.x = x; e.z = z; } e.tx = x; e.tz = z; return e; };
     const flag = (e, sl, sto, fl) => { if (sl) { e.sl = max(e.sl, .16); e.sl0 = max(e.sl0 || 0, e.sl); } if (sto && !(e.stone > G.t)) e.stone = e.st0 = G.t + .16; if (fl) e.fl = max(e.fl, .08); };
@@ -319,10 +343,10 @@ const CO = {
 function reset(demo) {
   S = { ...BASE };
   const h = HEROES[save.hero]; h.f(S); for (const s of SHOP) if (save.shop[s.id]) s.f(S, save.shop[s.id]);
-  G = { tier: demo ? 0 : tier(), gain: [], sh: S.shield, hitAt: -9, still: 0, mi: 0, eggs: [], wish: 0, bk: 0, id: h.id, pals: [], breath: 0, t: 0, hp: S.hp, lvl: 1, xp: 0, need: 4, kills: 0, gold: 0, foes: [], shots: [], zones: [], pw: 4, bad: [], drops: [], bits: [], fx: [], nums: [], arms: [], pas: {}, items: [], chests: [], camps: [], bossI: 0, midas: 0, haz: [], swarm: 0, sw: 0, boss: null, inv: 0, spawn: 0, wave: 0, opened: 0, pend: 0, rr: 2, won: false, endless: 0, pots: [], broke: 0, gems: 0, sum: 0, got: [], buf: {}, med: 0, px: {}, fu: 0, fs: 0 };
+  G = { tier: demo ? 0 : tier(), gain: [], sh: S.shield, hitAt: -9, still: 0, mi: 0, eggs: [], wish: 0, bk: 0, id: h.id, pals: [], breath: 0, t: 0, hp: S.hp, lvl: 1, xp: 0, need: 4, kills: 0, gold: 0, foes: [], shots: [], zones: [], pw: 4, bad: [], drops: [], bits: [], fx: [], nums: [], arms: [], pas: {}, items: [], chests: [], camps: [], bossI: 0, midas: 0, haz: [], swarm: 0, sw: 0, boss: null, inv: 0, spawn: 0, wave: 0, opened: 0, pend: 0, rr: 2, won: false, endless: 0, pots: [], broke: 0, gems: 0, sum: 0, got: [], buf: {}, med: 0, px: {}, fu: 0, fs: 0, den: { st: 0 } }; if (!demo) G.fog = newFog();
   Object.assign(p, { x: 0, y: H(0, 0), z: 0, vx: 0, vz: 0, vy: 0, dir: 0, ground: true, jumps: 0, slide: false, roll: 0 });
   addArm(h.w);
-  const spot = (a, b, big) => { for (let i = 0; i < 300; i++) { const an = rnd(0, PI * 2), d = rnd(a, b), x = cos(an) * d, z = sin(an) * d; let ok = H(x, z) > GFX.WL + .3; if (big) { const q = path(x, z); if (q < (big > 1 ? 6.5 : 5.5) || q > (big > 1 ? 11 : 9) || max(...[0, 1, 2, 3].map(i => abs(H(x + cos(i * 1.571) * 3, z + sin(i * 1.571) * 3) - H(x, z)))) > 1.5) ok = false; } near(x, z, t => { if (hypot(t.x - x, t.z - z) < (big > 1 ? 7.5 : big ? 5 : 3)) ok = false; }); for (const o of [...G.chests, ...G.camps, ...(G.idol ? [G.idol] : [])]) if (hypot(o.x - x, o.z - z) < (big || o === G.idol ? 18 : 12)) ok = false; if (ok) return { x, z, y: H(x, z) }; } const x = rnd(-110, 110), z = rnd(-110, 110); return { x, z, y: H(x, z) }; };
+  const spot = (a, b, big) => { for (let i = 0; i < 900; i++) { const sq = i < 500 ? 1 : i < 700 ? .8 : .6, an = rnd(0, PI * 2), d = rnd(a, b), x = cos(an) * d, z = sin(an) * d; let ok = H(x, z) > GFX.WL + .3; if (big) { const q = path(x, z); if (q < (big > 1 ? 6.5 : 5.5) || q > (big > 1 ? 11 : 9) || max(...[0, 1, 2, 3].map(i => abs(H(x + cos(i * 1.571) * 3, z + sin(i * 1.571) * 3) - H(x, z)))) > 1.5) ok = false; } near(x, z, t => { if (hypot(t.x - x, t.z - z) < (big > 1 ? 7.5 : big ? 5 : 3)) ok = false; }); for (const m of MARKS_) if (hypot(m.x - x, m.z - z) < m.r + (big > 1 ? 14 : big ? 9 : 3) * sq) ok = false; for (const o of [...G.chests, ...G.camps, ...(G.idol ? [G.idol] : [])]) if (hypot(o.x - x, o.z - z) < (o === G.idol || big > 1 ? 34 : big && o.k ? 30 : 17) * sq) ok = false; if (ok) return { x, z, y: H(x, z) }; } { const an = rnd(0, PI * 2), x = cos(an) * 60, z = sin(an) * 60; return { x, z, y: H(x, z) }; } };
   if (CO.seed) rng = seeded(CO.seed); setWorld(TIERS[G.tier].w, TIERS[G.tier].s); p.y = H(0, 0); G.chests.push({ x: 5, z: -9, y: H(5, -9), ry: -.5 }); G.hearth = { ...FIRE, y: H(FIRE.x, FIRE.z) }; G.idol = { ...spot(105, 165, 2), c: 0, st: 0, t: 0 }; G.idol.ry = atan2(-G.idol.x, -G.idol.z);
   { const n = 3 + floor(rnd(0, 3)), a0 = rnd(0, PI * 2); for (let i = 0; i < 12; i++) { const e = spawn(WORLDS[WD].arena[0][0], { net: 1 }), a = a0 + i % n / n * PI * 2 + rnd(-.45, .45), d = rnd(17, 29); e.x = cos(a) * d; e.z = sin(a) * d; e.y = H(e.x, e.z); } } // katru reizi citi virzieni, visapkārt
   for (let i = 0; i < 42; i++) G.chests.push({ ...spot(i < 6 ? 18 : 40, i < 6 ? 60 : R - 14), ry: rnd(0, 6) });
@@ -333,7 +357,7 @@ function reset(demo) {
 }
 /* puķu podi: puķe aug, un lielāka puķe dod vairāk */
 function addPot(first) {
-  let x, z, i = 0, ok; do { const a = rnd(0, PI * 2), d = sqrt(random()) * (R - 14); x = cos(a) * d; z = sin(a) * d; ok = H(x, z) > GFX.WL + .3 && hypot(x - p.x, z - p.z) > (first ? 9 : 32); near(x, z, t => { if (hypot(t.x - x, t.z - z) < t.r + 1.4) ok = false; }); for (const o of [...G.pots, ...G.chests, ...G.camps, G.idol]) if (hypot(o.x - x, o.z - z) < (o === G.idol ? 9 : 6)) ok = false; } while (!ok && i++ < 50);
+  let x, z, i = 0, ok; do { const a = rnd(0, PI * 2), d = sqrt(random()) * (R - 14); x = cos(a) * d; z = sin(a) * d; ok = H(x, z) > GFX.WL + .3 && hypot(x - p.x, z - p.z) > (first ? 9 : 32) && abs(denR({ x, z }) - 19) > 5; near(x, z, t => { if (hypot(t.x - x, t.z - z) < t.r + 1.4) ok = false; }); for (const o of [...G.pots, ...G.chests, ...G.camps, G.idol]) if (hypot(o.x - x, o.z - z) < (o === G.idol ? 9 : 6)) ok = false; } while (!ok && i++ < 50);
   G.pots.push({ k: random() < .13 + S.luck * .02 ? 'dia' : 'loot', x, z, y: H(x, z), s: first ? random() ** 1.6 : 0, v: 1 / rnd(80, 160), a: rnd(0, 6), t: 0 });
 }
 /* divi podi: dzeltenā puķe (zelts vai XP) un ledaini zilā (dimanti) */
@@ -355,7 +379,7 @@ const powDrop = (x, z) => { const l = Object.keys(POWS), n = G.drops.filter(d =>
 
 /* ---------- noslēpumi: katrā kartē 3 pūces (vienmēr tajās pašās vietās), veca karte un kaut kas dīvains ---------- */
 function hide() {
-  let s = 31 + WD * 7 + ST * 53; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, dry = (x, z, q) => { let ok = H(x, z) > GFX.WL + .4 && path(x, z) > q; near(x, z, t => { if (hypot(t.x - x, t.z - z) < t.r + 1) ok = false; }); return ok; };
+  let s = 31 + WD * 7 + ST * 53; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, dry = (x, z, q) => { let ok = H(x, z) > GFX.WL + .4 && path(x, z) > q && denR({ x, z }) > 27; near(x, z, t => { if (hypot(t.x - x, t.z - z) < t.r + 1) ok = false; }); return ok; };
   const far = (rn, a, b, q) => { for (let i = 0; i < 400; i++) { const an = rn() * PI * 2, d = a + rn() * (b - a), x = cos(an) * d, z = sin(an) * d; if (dry(x, z, q) && ![...G.camps, G.idol, ...G.eggs].some(o => hypot(o.x - x, o.z - z) < 12)) return { x, z, y: H(x, z), ry: atan2(-x, -z) }; } return { x: 20, z: 90, y: H(20, 90), ry: 0 }; };
   for (let i = 0; i < 3; i++) { const o = far(r, [60, 115, 165][i], [100, 155, 220][i], 8.5); if (!(save.eggs['o' + WD] || []).includes(i)) G.eggs.push({ ...o, k: 'owl', i }); }
   G.eggs.push({ ...far(random, 50, 180, 7), k: 'scroll' }, { ...far(random, 80, 210, 7), k: ['horse', 'apple', 'sisy'][WD] });
@@ -366,7 +390,7 @@ function secrets(dt) {
     if (d < 20 && !o.hum) { o.hum = 1; sfx('hush', 0); if (o.k !== 'digx') say('You hear a soft chime...'); } if (d > 1.9 || p.y - o.y > 3) continue;
     burst(o.x, o.y + 1, o.z, 26, [1, .9, .5]); G.fx.push({ k: 'boom', x: o.x, y: o.y, z: o.z, r: 6, t: 0, d: .5, c: [1, .85, .4] }); sfx('secret', 0); o.dead = o.k !== 'sisy';
     if (o.k === 'owl') { const l = save.eggs['o' + WD] = [...(save.eggs['o' + WD] || []), o.i]; top1('owl1', l.length); top1('owls', [0, 1, 2].reduce((a, w) => a + (save.eggs['o' + w] || []).length, 0)); drop('dia', o.x + 1, o.z, 1); drop('dia', o.x - 1, o.z, 1); drop('dia', o.x, o.z + 1, 1); toast(ICON.owl, '#5b3f9a', `Owl ${l.length} of 3`, `Athena's owls watch over ${WORLDS[WD].n}`, 1); }
-    if (o.k === 'scroll') { let q; for (let i = 0; i < 60; i++) { const a = rnd(0, PI * 2), e = rnd(30, 110), x = cos(a) * e, z = sin(a) * e; q = { x, z }; if (H(x, z) > GFX.WL + .4 && hypot(x - p.x, z - p.z) > 25) break; } G.dig = { ...q, y: H(q.x, q.z), ry: 0, k: 'digx' }; toast(ICON.scroll, '#8a5a2c', 'Old map', 'A red X is on your map now. Go and dig!', 1); }
+    if (o.k === 'scroll') { let q; for (let i = 0; i < 60; i++) { const a = rnd(0, PI * 2), e = rnd(30, 110), x = cos(a) * e, z = sin(a) * e; q = { x, z }; if (H(x, z) > GFX.WL + .4 && hypot(x - p.x, z - p.z) > 25 && denR(q) > 27) break; } G.dig = { ...q, y: H(q.x, q.z), ry: 0, k: 'digx' }; toast(ICON.scroll, '#8a5a2c', 'Old map', 'A red X is on your map now. Go and dig!', 1); }
     if (o.k === 'digx') { count('dig'); give(true, 2); for (let i = 0; i < 10; i++) drop('coin', o.x + rnd(-3, 3), o.z + rnd(-3, 3), 6); for (let i = 0; i < 4; i++) drop('dia', o.x + rnd(-2, 2), o.z + rnd(-2, 2), 1); G.dig = null; }
     if (o.k === 'horse') { count('horse'); say('It was a trap!'); for (let i = 0; i < 8; i++) { const e = spawn('goblin'); e.x = o.x + cos(i * .785) * 3.5; e.z = o.z + sin(i * .785) * 3.5; e.y = H(e.x, e.z); } give(true); }
     if (o.k === 'apple') { count('apple'); S.hp += 25; heal(S.hp); toast(ICON.apple, '#b8791a', 'Golden apple', '+25 max health and a full heal', 1); }
@@ -383,8 +407,8 @@ let UID = 0;
 const SLOW = .8, XPK = .33; // gājiens ilgst ap 10 minūtēm: monstri kļūst stiprāki lēnāk, un XP ir mazāk
 const arenaWon = () => { count('arena'); say('Battle won!'); sfx('quest'); give(true); };
 function spawn(k, o = {}) {
-  let x, z, i = 0; const p = CO.pick(), mv = hypot(p.vx, p.vz) > 3;
-  do { const a = mv && random() < .3 ? atan2(p.vz, p.vx) + rnd(-1.3, 1.3) : rnd(0, PI * 2), d = rnd(24, 34); x = p.x + cos(a) * d; z = p.z + sin(a) * d; } while (hypot(x, z) > R - 6 && ++i < 20);
+  let x, z, i = 0; const p = CO.pick(), mv = hypot(p.vx, p.vz) > 3, inn = denR(p) < 18; // alā monstri izlien no sienām
+  do { const a = mv && random() < .3 ? atan2(p.vz, p.vx) + rnd(-1.3, 1.3) : rnd(0, PI * 2), d = rnd(24, 34); x = p.x + cos(a) * d; z = p.z + sin(a) * d; if (inn) { const q = denAt(a, rnd(9, 14)); x = q.x; z = q.z; } } while ((hypot(x, z) > R - 6 || (inn ? hypot(x - p.x, z - p.z) < 8 : denR({ x, z }) < 24)) && ++i < 20);
   const f = FOES[k], m = G.t / 60 * SLOW, el = !o.boss && !o.mini && !o.fu && (o.el || G.t > 80 && random() < .025 + S.giant), Q = TIERS[G.tier], hs = (1 + m * .6 + m * m * .24) * (1 + G.endless * .5) * Q.hp * (1 + S.curse * .25) * CO.hard();
   const e = { id: UID = (UID + 1) % 4096, k, x, z, y: H(x, z), s: (o.s || 1) * rnd(.92, 1.1) * (el ? 1.8 : 1), hp: o.hp ? o.hp * Q.hp * CO.hard() : f.hp * hs * (el ? 7 : 1) * (o.fu || 1), v: (o.v || f.v) * rnd(.9, 1.1) * (1 + min(m, 12) * .02), dmg: (o.dmg || f.dmg) * 1.1 * Q.dmg * (1 + m * .15) * (o.fu ? o.fu > 10 ? 4 : 2 : 1), fu: o.fu, r: f.r * (o.s || 1) * (el ? 1.7 : 1), xp: f.xp * (el ? 12 : o.fu ? o.fu > 10 ? 25 : 5 : 1), el, boss: o.boss, mini: o.mini, n: o.n, mn: o.m, kx: 0, kz: 0, fl: 0, sl: 0, a: rnd(0, 6), cd: rnd(1.5, 4), st: 0, up: 0 };
   e.max = e.hp; if (!CO.guest || o.net) G.foes.push(e); return e;
@@ -409,6 +433,7 @@ function kill_(e) {
   if (S.boom && random() < S.boom) boomAt(e.x, e.z, 3.2, 18, [1, .3, .2]);
   if (e.boss) {
     for (let i = 0; i < 14; i++) drop('coin', e.x + rnd(-4, 4), e.z + rnd(-4, 4), 5); drop('heart', e.x + 1, e.z, 60); drop('pow', e.x, e.z + 2, 'magnet'); count('boss'); for (let i = 0; i < (e.last ? 5 : 2); i++) drop('dia', e.x + rnd(-3, 3), e.z + rnd(-3, 3), 1); shake = .8; sfx('boom'); G.boss = null; G.bk++; top1('rb', G.bk); trove(e, e.loot || 2, 1.25);
+    if (e.den) { G.den.st = 2; for (let i = 0; i < 4; i++) drop('dia', e.x + rnd(-3, 3), e.z + rnd(-3, 3), 1); say('The cave is empty now. Take the treasure!'); }
     if (e.last && !G.foes.some(q => q.last && !q.dead)) { G.idol.st = 2; G.idol.t = G.idol.c = 0; G.idol.in = false; G.swarm = max(G.swarm, .01); say(`${e.n} is beaten! Open the chest`); sfx('win', 0); }
   }
 }
@@ -633,17 +658,29 @@ function bossAI(e, dt, tg, dx, dz, d) {
   for (const o of G.foes) if (o !== e && o.boss && !o.dead) { const x = e.x - o.x, z = e.z - o.z, g = hypot(x, z) || .1, w = (e.r + o.r) * 1.05; if (g < w && !(e.ly > 2)) { e.x += x / g * (w - g) * .1; e.z += z / g * (w - g) * .1; } }
   const h0 = max(H(e.x, e.z), GFX.WL - .5); if (!((e.ly || 0) > 2)) bump(e, .8); e.y += (h0 - e.y) * min(1, dt * 12); if (hypot(p.x - e.x, p.z - e.z) < e.r * .85 + .5 && p.y < e.y + 2.2 * e.s && !((e.ly || 0) > 2.6) && !e.dead) ouch(e.dmg, e);
 }
+/* ceļš apkārt alas kalnam un caur ieeju: atgriež nākamo punktu vai null, ja var iet taisni */
+function route(e, tg) {
+  const ax = e.x - DEN.x, az = e.z - DEN.z, r = hypot(ax, az); if (r > 46) return null; const bx = tg.x - DEN.x, bz = tg.z - DEN.z, ti = hypot(bx, bz) < 19; if (r < 19) return ti ? null : abs(ax * cos(DEN.ry) - az * sin(DEN.ry)) > 3 ? denAt(0, 12) : denAt(0, 28);
+  const a = atan2(ax, az) - DEN.ry, to = ti ? 0 : atan2(bx, bz) - DEN.ry, da = atan2(sin(to - a), cos(to - a)); if (ti) { if (abs(da) < .2) return denAt(0, 9); }
+  else { const ex = bx - ax, ez = bz - az, t = -(ax * ex + az * ez) / (ex * ex + ez * ez || 1); if (t <= 0 || t >= 1 || hypot(ax + ex * t, az + ez * t) > 23) return null; }
+  return denAt(a + clamp(da, -.5, .5), 27);
+}
+/* alas saimnieks: pamostas, kad kāds ieiet zālē */
+function lair() {
+  const D_ = G.den; if (D_.st || G.t < 3) return; const l = CO.alive(); if (!l.some(m => denR(m) < 13)) return; D_.st = 1; const t = max(60, G.t), [name, k, s, mn] = DENS[WD], q = denAt(PI, 6);
+  const e = spawn(k, { s, hp: (260 + t * 5.5 + t * t * .024) * 2.3, v: 4, dmg: 15 + ST * 3, n: name, m: mn, boss: 1 }); e.x = q.x; e.z = q.z; e.y = H(q.x, q.z); e.r *= .82; e.den = 1; e.loot = 3; e.xp = 30; e.cd = 1.6; e.face = DEN.ry; burst(e.x, e.y + 2, e.z, 24, [1, .7, .3]); G.fx.push({ k: 'boom', x: e.x, y: e.y, z: e.z, r: 9, t: 0, d: .7, c: [1, .6, .2] }); say(`${name}!`); sfx_('boss', 0); shake = .8;
+}
 function foes(dt) {
   if (CO.guest) return CO.foes(dt);
   grid.clear(); for (const e of G.foes) { const c = floor(e.x / 2.5) * 4096 + floor(e.z / 2.5); const l = grid.get(c); l ? l.push(e) : grid.set(c, [e]); }
   for (const e of G.foes) {
     const tg = aim(e); let dx = tg.x - e.x, dz = tg.z - e.z, d = hypot(dx, dz) || .01; dx /= d; dz /= d;
     if (d > 52 && !e.boss) { const a = rnd(0, PI * 2), x = tg.x + cos(a) * 30, z = tg.z + sin(a) * 30; if (hypot(x, z) < R - 4) { e.x = x; e.z = z; } continue; }
-    let v = e.v * (e.stone > G.t ? 0 : e.sl > 0 ? .45 : 1), mx = dx, mz = dz; e.sl -= dt; e.fl -= dt; e.cd -= dt; e.a += dt * v * 2.2; e.face = atan2(dx, dz);
+    let v = e.v * (e.stone > G.t ? 0 : e.sl > 0 ? .45 : 1), mx = dx, mz = dz; { const w = FOES[e.k].fly || e.boss ? null : route(e, tg); if (w) { mx = w.x - e.x; mz = w.z - e.z; const g = hypot(mx, mz) || 1; mx /= g; mz /= g; } } e.sl -= dt; e.fl -= dt; e.cd -= dt; e.a += dt * v * 2.2; e.face = atan2(dx, dz);
     if (FOES[e.k].bow && !e.boss && !e.mini) { if (d < 13) v *= d < 8 ? -.7 : 0; if (e.cd < 0 && d < 20) { e.cd = 3.4; spit(e, atan2(dz, dx), 8.5, e.dmg); sfx('spit', .12); } }
     if (FOES[e.k].bomb) { if (d < 2.6 || e.st) { e.st += dt; v *= .15; if (e.st > .65) { CO.ev(['o', r1(e.x), r1(e.z), r1(e.dmg)]); boomAt(e.x, e.z, 3.4, 12, [.95, .85, .6]); if (hypot(p.x - e.x, p.z - e.z) < 3.6 && p.y - H(p.x, p.z) < 2) ouch(e.dmg); e.dead = true; burst(e.x, e.y + 1, e.z, 12, [.95, .9, .8]); } } }
     if (FOES[e.k].rush && !e.boss && !e.mini) { if (e.ru > 0) { e.ru -= dt; if (e.ru > .7) { v = 0; e.dx = dx; e.dz = dz; } else { v = 15; mx = e.dx; mz = e.dz; } } else if (e.cd < 0 && d < 13) { e.cd = rnd(4, 6); e.ru = 1.35; CO.ev(['w', e.id, 1]); G.fx.push({ k: 'warn', e, t: 0, d: .6, r: e.r + 1 }); } }
-    if (e.boss && BOSS.has(e.k)) { G.boss = e.hp > 0 ? e : G.boss; bossAI(e, dt, tg, dx, dz, d); continue; }
+    if (e.boss && BOSS.has(e.k)) { G.boss = e.hp > 0 ? e : G.boss; if (e.den) { const out = denR(tg) > 18.5; if (out) { e.cd = max(e.cd, 1); if (!e.an) e.hp = min(e.max, e.hp + e.max * .03 * dt); const x = DEN.x - e.x, z = DEN.z - e.z, g = hypot(x, z) || .01; bossAI(e, dt, DEN, x / g, z / g, g < 2 ? .1 : g); } else bossAI(e, dt, tg, dx, dz, d); const q = denR(e); if (q > 12.5) { e.x = DEN.x + (e.x - DEN.x) * 12.5 / q; e.z = DEN.z + (e.z - DEN.z) * 12.5 / q; } } else bossAI(e, dt, tg, dx, dz, d); continue; }
     if (e.boss || e.mini) {
       const lv = e.boss || 0; if (e.st > 0) { e.st -= dt; if (e.st > .75) { v = 0; e.dx = dx; e.dz = dz; } else { v = 21; mx = e.dx; mz = e.dz; } }
       else if (e.cd < 0) { e.cd = max(2.2, 4.6 - lv * .5); if (e.turn = !e.turn) { e.st = 1.5; CO.ev(['w', e.id, 2.5]); G.fx.push({ k: 'warn', e, t: 0, d: .75, r: e.r + 2.5 }); } else { const n = 8 + lv * 5; for (let i = 0; i < n; i++) spit(e, i / n * PI * 2 + e.a, 7 + lv, e.dmg * .5); sfx('spit'); if (lv > 1 && G.foes.length < 150) for (let i = 0; i < 5; i++) { const q = spawn(e.mn || 'gremlin'); q.x = e.x + rnd(-4, 4); q.z = e.z + rnd(-4, 4); } } }
@@ -677,12 +714,12 @@ function solids() {
 function director(dt) {
   const t = G.t; G.wave -= dt;
   for (const w of [80, 200, 320, 440, 530]) if (t >= w && t - dt < w) { G.wave = 18; say('Monster storm!'); sfx_('storm'); }
-  const qn = TIERS[G.tier].q * (1 + S.curse), want = min(175, 22 + t * .24 + G.endless * 30) * qn * (G.wave > 0 ? 1.6 : 1) * (G.boss ? .7 : 1) * (G.swarm ? .45 : 1); G.spawn -= dt;
+  const qn = TIERS[G.tier].q * .88 * (1 + S.curse), want = min(175, 22 + t * .24 + G.endless * 30) * qn * (G.wave > 0 ? 1.6 : 1) * (G.boss ? .7 : 1) * (G.swarm ? .45 : 1); G.spawn -= dt;
   if (G.spawn < 0 && G.foes.length < min(180 + min(30, S.curse * 40), want)) {
     G.spawn = max(.05, .46 - t * .0008) * (G.wave > 0 ? .4 : 1) / qn; const l = Object.entries(FOES).map(([n, f]) => [n, WORLDS[WD].cast ? (([a, w]) => ({ from: a, w }))(WORLDS[WD].cast[n] || [1e9, 0]) : f]).filter(([, f]) => t * .75 >= f.from); let q = random() * l.reduce((a, [, f]) => a + f.w, 0), k = WORLDS[WD].arena[0][0];
     for (const [n, f] of l) if ((q -= f.w) < 0) { k = n; break; } for (let i = 0; i < 1 + floor(t / 180); i++) spawn(k);
   }
-  fury(dt); haunt(dt); const Q = TIERS[G.tier], i = 0, b = 0, every = G.endless && t > G.nextB;
+  lair(); fury(dt); haunt(dt); const Q = TIERS[G.tier], i = 0, b = 0, every = G.endless && t > G.nextB;
   if (!G.endless && G.idol.st < 2 && t >= (Q.b[G.mn = G.mn || 0] || 1e9)) { const [nm, k, s] = WORLDS[Q.w].mini[(G.mn++ + Q.s) % 5], e = spawn(k, { s, mini: 1, n: nm, hp: (260 + t * 5.5 + t * t * .024) * (1 + S.curse * .25), v: 4.3, dmg: 15 }); e.cd = 3; say(`Mini boss: ${nm}`); sfx_('mini', 0); shake = .4; teach('mini'); }
   if (every) { const n = b ? i : floor(random() * 3), o = BOSSES[n], [nm, k, s, mn] = WORLDS[Q.w].boss[n], m = every ? 1 + G.endless * .8 : 1; const e = spawn(k, { ...o, n: nm, s, m: mn, hp: o.hp * m, boss: b ? ++G.bossI : 3 }); e.xp = 40; if (every) { G.endless++; G.nextB = t + 90; } say(nm + '!'); sfx('boss', 0); shake = .6; }
 }
@@ -750,7 +787,7 @@ function clear() {
 /* bosa cīņā: ātri lidoņi, vispirms 10 reizes stiprāki, pēc pusminūtes 100 reizes. Kad boss kritis, tie pazūd */
 const FURY = [5, 35], WAKE = 480; // statuja pamostas, kad varonis paspējis kļūt stiprs
 function fury(dt) {
-  if (!G.foes.some(e => e.boss && !e.dead)) { if (G.fu) { G.fu = 0; for (const e of G.foes) if (e.fu && !e.dead) { e.dead = true; burst(e.x, e.y + 1, e.z, 6, [1, .7, .3]); } } return; }
+  if (!G.foes.some(e => e.boss && !e.den && !e.dead)) { if (G.fu) { G.fu = 0; for (const e of G.foes) if (e.fu && !e.dead) { e.dead = true; burst(e.x, e.y + 1, e.z, 6, [1, .7, .3]); } } return; }
   const w = G.fu, u = G.fu += dt; if (w < FURY[0] && u >= FURY[0]) { say('Fast flyers! 10x stronger!'); sfx_('storm', 0); } if (w < FURY[1] && u >= FURY[1]) { say('Watch out! 100x stronger!'); sfx_('mini', 0); shake = max(shake, .5); }
   if (u < FURY[0] || (G.fs -= dt) > 0) return; const z = u >= FURY[1]; G.fs = z ? 1 : 1.2; if (G.foes.filter(e => e.fu && !e.dead).length >= (z ? 16 : 12)) return;
   spawn(WD === 2 ? 'hellbat' : 'stymph', { fu: z ? 100 : 10, s: z ? 1.75 : 1.3, v: z ? 11 : 9.5 });
@@ -944,15 +981,17 @@ function draw(dt) {
   }
   if (!menu && G) CO.draw(dt); if (!menu && G) drawHaz(q); else GFX.marks([]); BOSS.draw(rigs, dt, clock, tintB); for (const k in q) q[k].end();
   camera(dt, menu);
+  { const r = mode === 'play' || mode === 'pick' || mode === 'pause' || mode === 'end' ? denR(p) : 99, h = r < 21.5 || r < 60 && denR(cam.position) < 23 && cam.position.y < DEN.y + 13, k = denK; denK = clamp(denK + (h ? dt : -dt) * 5, 0, 1); matDen.fade.value = denK * 1.02; den.o.visible = denK < 1; den.visible = hypot(cam.position.x - DEN.x, cam.position.z - DEN.z) < 200; dim += (clamp((22 - r) / 7, 0, 1) - dim) * min(1, dt * 5); if (dim < .01) dim = 0; }
   let fire = null; if (!menu) {
     let bd = 26; for (const c of [G.hearth, ...G.camps]) if (c === G.hearth || c.c > 0 && !c.done) { const d = hypot(c.x - p.x, c.z - p.z); if (d < bd) { bd = d; fire = { x: c.x, y: c.y + 1.8, z: c.z, i: (c === G.hearth ? 2.6 : c.c * 2.6) * (1 + sin(clock * 13) * .12) }; } }
     for (const f of G.fx) if (f.k === 'boom' || f.k === 'bolt') fire = { x: f.x, y: f.y + 2, z: f.z, i: 3.2 * (1 - f.t / f.d) };
     if (mode === 'cine') focus.set(look.x, look.y, look.z); else focus.set(p.x - sin(yaw) * 11, p.y, p.z - cos(yaw) * 11); hpos.set(p.x, p.y, p.z);
+    if (denR(p) < 19) { if (!fire || fire.i < 1.5) fire = { x: DEN.x, y: DEN.y + 3.4, z: DEN.z, i: 2.7 * (1 + sin(clock * 9) * .05 + sin(clock * 23) * .03) }; }
     if (!fire && GFX.night > .05) fire = { x: p.x + sin(p.dir) * .8, y: p.y + 2.4, z: p.z + cos(p.dir) * .8, i: GFX.night * 2.6 * (1 + sin(clock * 9) * .05) };
   } else { focus.set(0, H(0, 0), -7); hpos.set(0, H(0, 0), 0); fire = { x: FIRE.x + .3, y: H(0, 0) + 1.5, z: FIRE.z + .5, i: 1.7 * (1 + sin(clock * 13) * .1 + sin(clock * 7.3) * .08) }; }
   // saulriets → krēsla (2:00–4:00) → nakts (4:30–6:30) → pēc uzvaras rīts
   let md = 0; if (mode === 'cine') md = cine.m; else if (!menu) { md = clamp((G.t - 120) / 120, 0, 1) + clamp((G.t - 270) / 120, 0, 1); if (G.endless && G.dawn === undefined) G.dawn = G.t; if (G.dawn !== undefined) md *= 1 - clamp((G.t - G.dawn) / 60, 0, 1); }
-  mb = menu ? .3 : mode === 'cine' ? 0 : max(0, mb - dt * .3); GFX.mood(max(md, mb)); hFoe.uniforms.c.value.lerpColors(FOE_DAY, FOE_NIGHT, menu ? 0 : clamp(GFX.night * 1.4, 0, 1)); if (WD === 2 && !menu) hFoe.uniforms.c.value.set('#ffd9a0'); hHero.uniforms.c.value.copy(menu ? HERO_MENU : HERO_DAY); // no krēslas izvēlnē uz saulainu sākumu
+  mb = menu ? .3 : mode === 'cine' ? 0 : max(0, mb - dt * .3); GFX.mood(max(md, mb)); GFX.dark(dim); hFoe.uniforms.c.value.lerpColors(FOE_DAY, FOE_NIGHT, menu ? 0 : clamp(GFX.night * 1.4, 0, 1)); if (WD === 2 && !menu) hFoe.uniforms.c.value.set('#ffd9a0'); hHero.uniforms.c.value.copy(menu ? HERO_MENU : HERO_DAY); // no krēslas izvēlnē uz saulainu sākumu
   plants(); GFX.render(cam, clock, focus, hpos, fire, menu ? 0 : clamp(1 - G.hp / S.hp / .3, 0, 1) * .8); overlay();
 }
 /* vai vieta ir redzes laukā (ar rezervi ēnām) */
@@ -1023,11 +1062,17 @@ function camera(dt, menu) {
   cam.lookAt(look);
   const fv = (port ? 68 : 58) + (calm ? 0 : v * 11); if (abs(cam.fov - fv) > .05) { cam.fov += (fv - cam.fov) * min(1, dt * 6); cam.updateProjectionMatrix(); }
 }
-let camY = 0, bossT = 0;
+let camY = 0, bossT = 0, dim = 0;
 let LAND = chart(); function chart() { // kartes attēls no paša reljefa: ūdens, krasts, pļava, pakalni
-  const n = 240, f = R * 2 / n, c = document.createElement('canvas'), x = c.getContext('2d'), im = x.createImageData(n, n), rgb = q => { const v = parseInt(q.slice(1), 16); return [v >> 16, v >> 8 & 255, v & 255]; }, C = MP.c.map(rgb), W3 = MP.water ? [70, 120, 70] : [[58, 130, 176], [236, 244, 255], [255, 120, 30]][WD], put = (i, r, g, b) => { im.data[i] = r; im.data[i + 1] = g; im.data[i + 2] = b; im.data[i + 3] = 255; }; c.width = c.height = n;
-  for (let a = 0; a < n; a++) { let up = 0; for (let b = 0; b < n; b++) { const X1 = b * f - R, Z1 = a * f - R, i = (a * n + b) * 4; if (hypot(X1, Z1) > R - 2) { put(i, 29, 43, 51); continue; } const h = H(X1, Z1), l = clamp((h - up) * .13, -.22, .24); up = h; if (h < GFX.WL) put(i, ...W3); else if (path(X1, Z1) < 2.4) put(i, C[4][0] * 1.1, C[4][1] * 1.1, C[4][2] * 1.1); else { const k = clamp(h / 12, 0, 1); put(i, ...[0, 1, 2].map(q => min(255, (C[1][q] * .92 + (C[2][q] - C[1][q]) * k) * (1 + l)))); } } }
-  x.putImageData(im, 0, 0); return c;
+  const n = 400, f = R * 2 / n, c = document.createElement('canvas'), x = c.getContext('2d'), im = x.createImageData(n, n), rgb = q => { const v = parseInt(q.slice(1), 16); return [v >> 16, v >> 8 & 255, v & 255]; }, C = MP.c.map(rgb), W3 = MP.water ? [70, 120, 70] : [[58, 130, 176], [236, 244, 255], [255, 120, 30]][WD], put = (i, r, g, b) => { im.data[i] = r; im.data[i + 1] = g; im.data[i + 2] = b; im.data[i + 3] = 255; }; c.width = c.height = n;
+  for (let a = 0; a < n; a++) { let up = 0; for (let b = 0; b < n; b++) { const X1 = b * f - R, Z1 = a * f - R, i = (a * n + b) * 4; if (hypot(X1, Z1) > R - 2) { put(i, 29, 43, 51); continue; } const h = H(X1, Z1), l = clamp((h - up) * .2, -.24, .26); up = h; if (h < GFX.WL) put(i, ...W3); else if (path(X1, Z1) < 2.4) put(i, C[4][0] * 1.1, C[4][1] * 1.1, C[4][2] * 1.1); else { const k = clamp(h / 12, 0, 1); put(i, ...[0, 1, 2].map(q => min(255, (C[1][q] * .92 + (C[2][q] - C[1][q]) * k) * (1 + l)))); } } }
+  x.putImageData(im, 0, 0); const k = n / R / 2, dark = `rgba(${C[3].map(q => q * .5 | 0)},.75)`;
+  for (const l of flora) for (const t of l.l) if (t.tall && !t.big) { x.fillStyle = dark; x.beginPath(); x.arc((t.x + R) * k, (t.z + R) * k, 1.25, 0, 7); x.fill(); } // koki
+  for (const m of MARKS_) if (m.k && m.k !== 'den') { // lielie objekti
+    const a = (m.x + R) * k, b = (m.z + R) * k, r = clamp(m.r * k * .62, 3, 7); x.lineWidth = 1.6; x.strokeStyle = '#1c1512'; x.fillStyle = '#e8dfc8'; x.beginPath(); if (/henge|starring/.test(m.k)) { x.arc(a, b, r * .8, 0, 7); x.lineWidth = 4; x.stroke(); x.lineWidth = 1.8; x.strokeStyle = '#e8dfc8'; x.stroke(); continue; }
+    if (/hut|ruin/.test(m.k)) { x.moveTo(a - r, b - r * .1); x.lineTo(a, b - r); x.lineTo(a + r, b - r * .1); x.lineTo(a + r * .75, b - r * .1); x.lineTo(a + r * .75, b + r * .8); x.lineTo(a - r * .75, b + r * .8); x.lineTo(a - r * .75, b - r * .1); } else if (/arch|basalt|crystal/.test(m.k)) { x.moveTo(a - r, b + r * .7); x.lineTo(a - r * .2, b - r); x.lineTo(a + r * .3, b - r * .1); x.lineTo(a + r * .55, b - r * .4); x.lineTo(a + r, b + r * .7); } else x.arc(a, b, r * .55, 0, 7); x.closePath(); x.stroke(); x.fill();
+  }
+  return c;
 }
 const fx = $('fx'), X = fx.getContext('2d'); for (const k of ['fillText', 'strokeText', 'measureText']) { const f = X[k].bind(X); X[k] = (t, ...a) => f(tr(t), ...a); } const M = $('map').getContext('2d'); let tick = 0;
 function overlay() {
@@ -1056,11 +1101,57 @@ function overlay() {
   const used = []; // divu mini bosu vārdi nestāv viens uz otra
   for (const e of G.foes) if (e.mini && !e.dead) { const q = at_(e.x, e.y + (TALL[e.k] || 1.95) * e.s + 1.5, e.z); if (!q || hypot(e.x - p.x, e.z - p.z) > 45) continue; const x = clamp(q[0], 300, W - 200), w = (X.font = `${PC ? 17 : 13}px "New Rocker","Alegreya",serif`, max(104, X.measureText(e.n).width)); let y = max(q[1], 92); for (let i = 0; i < 6; i++) { const o = used.find(o => abs(o[0] - x) < (o[2] + w) / 2 + 8 && abs(o[1] - y) < 32); if (!o) break; y = o[1] + 33; } used.push([x, y, w]); word(e.n, x, y, '#ffd24a', PC ? 17 : 13); X.fillStyle = '#14100e'; X.fillRect(x - 52, y + 6, 104, 10); X.fillStyle = '#ff9a2a'; X.fillRect(x - 50, y + 8, 100 * max(0, e.hp / e.max), 6); }
   if (CO.run) CO.tags(at_, word);
-  if (tick++ % 4) return; const c = 84, sc = c / 44; M.clearRect(0, 0, 168, 168); M.save(); M.beginPath(); M.rect(0, 0, 168, 168); M.clip(); M.fillStyle = '#1d2b33'; M.fillRect(0, 0, 168, 168); M.save(); M.translate(c, c); M.rotate(yaw); M.scale(sc, sc); M.drawImage(LAND, -R - p.x, -R - p.z, R * 2, R * 2); M.restore();
-  const dot = (o, r, col, edge, sq) => { let dx = o.x - p.x, dz = o.z - p.z, x = (dx * cos(yaw) - dz * sin(yaw)) * sc, y = (dx * sin(yaw) + dz * cos(yaw)) * sc; const d = hypot(x, y); if (d > 74) { if (!edge) return; x *= 74 / d; y *= 74 / d; } M.fillStyle = col; if (sq) { M.lineWidth = 3; M.strokeStyle = '#14100e'; M.strokeRect(c + x - r, c + y - r, r * 2, r * 2); M.fillRect(c + x - r, c + y - r, r * 2, r * 2); } else { M.beginPath(); M.arc(c + x, c + y, r, 0, 7); M.fill(); } };
-  const mark = (o, r, col, edge, shape) => { let dx = o.x - p.x, dz = o.z - p.z, x = (dx * cos(yaw) - dz * sin(yaw)) * sc, y = (dx * sin(yaw) + dz * cos(yaw)) * sc; const d = max(abs(x), abs(y)); if (d > 72) { if (!edge) return; x *= 72 / d; y *= 72 / d; } x += c; y += c; M.beginPath(); if (shape === 'gem') { M.moveTo(x, y - r); M.lineTo(x + r, y); M.lineTo(x, y + r); M.lineTo(x - r, y); M.closePath(); } else if (shape === 'box') M.rect(x - r, y - r * .8, r * 2, r * 1.6); else M.arc(x, y, r, 0, 7); M.lineWidth = 5; M.strokeStyle = '#14100e'; M.stroke(); M.fillStyle = col; M.fill(); };
-  for (const e of G.foes) dot(e, e.el || e.fu ? 5 : 3, e.fu ? e.fu > 10 ? '#c04aff' : '#ff9a2a' : '#ff4a3a'); for (const o of G.pots) if (o.k === 'dia') mark(o, 5, '#bfefff'); for (const d of G.drops) if (d.k === 'pow') mark(d, 5, POWS[d.v].css); for (const e of G.foes) if (e.mini) mark(e, 8, '#ff9a2a', 1); if (G.dig) mark(G.dig, 10, '#ff3a2a', 1, 'gem'); for (const o of G.chests) if (!o.open) mark(o, o.big ? 12 : 7, '#ffc233', o.big ? 1 : 0, 'box'); for (const o of G.camps) if (!o.done) mark(o, 10, SHRINES[o.k].css, 0, 'gem'); if (G.idol.st < 3) mark(G.idol, 14, IT[1], 1, 'box'); if (G.boss) mark(G.boss, 11, '#ff2ad0', 1); if (CO.run) for (const m of CO.mates.values()) if (m.live) mark(m, 9, m.down ? '#ff4a3a' : PCOL[m.slot], 1);
-  M.fillStyle = '#fff'; M.beginPath(); M.moveTo(c, c - 12); M.lineTo(c + 9, c + 9); M.lineTo(c, c + 4); M.lineTo(c - 9, c + 9); M.closePath(); M.lineWidth = 5; M.strokeStyle = '#14100e'; M.stroke(); M.fill(); M.restore();
+  if (tick++ % 4) return; explore(); if ($('bigm')) bigDraw();
+  const c = 84, sc = c / 56, U = MS / 168; M.setTransform(U, 0, 0, U, 0, 0); M.fillStyle = FOGC; M.fillRect(0, 0, 168, 168); M.save(); M.translate(c, c); M.rotate(yaw); M.scale(sc, sc); M.drawImage(LAND, -R - p.x, -R - p.z, R * 2, R * 2); M.drawImage(G.fog.c, -R - p.x, -R - p.z, R * 2, R * 2); M.restore();
+  const at = (o, edge) => { const dx = o.x - p.x, dz = o.z - p.z; let x = (dx * cos(yaw) - dz * sin(yaw)) * sc, y = (dx * sin(yaw) + dz * cos(yaw)) * sc; const d = hypot(x, y); if (d > 70) { if (!edge) return null; x *= 69 / d; y *= 69 / d; } return [c + x, c + y, d > 70]; };
+  M.fillStyle = '#ff4a3a'; for (const e of G.foes) if (!e.mini && !e.boss) { const q = at(e); if (!q) continue; if (e.el || e.fu) { M.fillStyle = e.fu > 10 ? '#c04aff' : '#ff9a2a'; M.beginPath(); M.arc(q[0], q[1], 5, 0, 7); M.fill(); M.fillStyle = '#ff4a3a'; } else M.fillRect(q[0] - 2.2, q[1] - 2.2, 4.4, 4.4); }
+  for (const [o, k, col, r, edge] of signs()) { const q = at(o, edge); if (q) sign(M, q[0], q[1], q[2] ? r * .85 : r, k, col); }
+  hereAt(M, c, c, 0, 1.15);
+}
+/* ---------- karte: neizpētīto sedz migla, zīmēm katrai sava forma ---------- */
+const MS = 288, FOGC = '#0e151b', FN = 120, SEE = 36; { const c = $('map'); c.width = c.height = MS; }
+function newFog() {
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 240; x.fillStyle = FOGC; x.fillRect(0, 0, 240, 240);
+  for (let i = 0; i < 90; i++) { const a = Math.random() * 240, b = Math.random() * 240, r = 10 + Math.random() * 26, g = x.createRadialGradient(a, b, 0, a, b, r); g.addColorStop(0, '#2c3a4438'); g.addColorStop(1, '#2c3a4400'); x.fillStyle = g; x.fillRect(a - r, b - r, r * 2, r * 2); }
+  return { c, x, m: new Uint8Array(FN * FN), n: 0, last: new Map() };
+}
+const fogI = o => clamp(floor((o.x + R) / R / 2 * FN), 0, FN - 1) * FN + clamp(floor((o.z + R) / R / 2 * FN), 0, FN - 1), known = o => !!G.fog.m[fogI(o)];
+function reveal_(o) { // atklāj apli ap spēlētāju
+  const F = G.fog, l = F.last.get(o); if (l && hypot(l[0] - o.x, l[1] - o.z) < 3) return; F.last.set(o, [o.x, o.z]); const k = 240 / R / 2, a = (o.x + R) * k, b = (o.z + R) * k, r = SEE * k, g = F.x.createRadialGradient(a, b, r * .62, a, b, r); g.addColorStop(0, '#000'); g.addColorStop(1, '#0000');
+  F.x.globalCompositeOperation = 'destination-out'; F.x.fillStyle = g; F.x.fillRect(a - r, b - r, r * 2, r * 2); const w = R * 2 / FN, m = ceil(SEE / w), cx = floor((o.x + R) / w), cz = floor((o.z + R) / w);
+  for (let i = -m; i <= m; i++) for (let j = -m; j <= m; j++) { const X1 = cx + i, Z1 = cz + j; if (X1 < 0 || Z1 < 0 || X1 >= FN || Z1 >= FN || hypot(i, j) * w > SEE * .88) continue; const q = X1 * FN + Z1; if (!F.m[q]) { F.m[q] = 1; if (hypot((X1 + .5) * w - R, (Z1 + .5) * w - R) < R) F.n++; } }
+}
+const explored = () => min(100, Math.round(G.fog.n * (R * 2 / FN) ** 2 / (PI * R * R) * 100));
+function explore() {
+  reveal_(p); if (CO.run) for (const m of CO.mates.values()) if (m.live) reveal_(m);
+  if (!G.den.seen && denR(p) < 48 && known(DEN) && mode === 'play') { G.den.seen = 1; if (!G.den.st) say('You found a cave!'); sfx('hush', 0); teach('cave'); }
+}
+// zīmes 24 × 24 laukumā
+const SIGN = Object.fromEntries(Object.entries({
+  chest: 'M3 10a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v1h-7v-1h-4v1H3zM3 13h7v2h4v-2h7v7H3z', well: 'M12 2c4 6 7 9 7 13a7 7 0 0 1-14 0c0-4 3-7 7-13z', fight: 'M3 3l4 1 5 5 5-5 4-1-1 4-5 5 4 4 2-1 1 2-2 2 1 2-2 0-2-2-2 1-1-2 1-2-3-3-3 3 1 2-1 2-2-1-2 2-2 0 1-2-2-2 1-2 2 1 4-4-5-5z',
+  greed: 'M6 12V6a1.6 1.6 0 0 1 3 0V4a1.6 1.6 0 0 1 3 0v0a1.6 1.6 0 0 1 3 1v1a1.6 1.6 0 0 1 3 1v8c0 4-2 7-6 7-3 0-5-1-6-4l-3-5a1.7 1.7 0 0 1 3-1z', idol: 'M12 1a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zM5 9l3 3h8l3-3 2 2-5 5v3h2v4H6v-4h2v-3l-5-5z', gate: 'M4 22V11a8 8 0 0 1 16 0v11h-5V11a3 3 0 0 0-6 0v11z',
+  den: 'M1 21L6 9l3-4 4-2 5 4 5 14h-7v-5a4 4 0 0 0-8 0v5z', skull: 'M12 2a9 9 0 0 0-9 9c0 3 2 5 4 6v4h10v-4c2-1 4-3 4-6a9 9 0 0 0-9-9zM8.500 9a2.300 2.300 0 1 1 0 4.600 2.300 2.300 0 0 1 0-4.600zM15.500 9a2.300 2.300 0 1 1 0 4.600 2.300 2.300 0 0 1 0-4.600z', crown: 'M3 19V6l5 5 4-8 4 8 5-5v13z', pow: 'M13 1L4 14h6l-1 9 9-13h-6z', dia: 'M12 2l8 10-8 10L4 12z', dig: 'M5 2l7 7 7-7 3 3-7 7 7 7-3 3-7-7-7 7-3-3 7-7-7-7z', fire: 'M12 1c1 5 6 7 6 13a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 2-3 2-6 1-10z', mate: 'M12 3a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9zM4 21c0-10 16-10 16 0z'
+}).map(([k, d]) => [k, new Path2D(d)]));
+function sign(x, X0, Y0, r, k, col) { x.save(); x.translate(X0, Y0); x.beginPath(); x.arc(0, 0, r, 0, 7); x.fillStyle = '#12100e'; x.fill(); x.lineWidth = max(1.2, r * .2); x.strokeStyle = col; x.stroke(); const s = r * 1.32 / 24; x.scale(s, s); x.translate(-12, -12); x.fillStyle = col; x.fill(SIGN[k], 'evenodd'); x.restore(); }
+function hereAt(x, X0, Y0, a, s) { x.save(); x.translate(X0, Y0); x.rotate(a); x.scale(s, s); x.beginPath(); x.moveTo(0, -11); x.lineTo(8, 8); x.lineTo(0, 4); x.lineTo(-8, 8); x.closePath(); x.lineWidth = 5; x.strokeStyle = '#14100e'; x.lineJoin = 'round'; x.stroke(); x.fillStyle = '#fff'; x.fill(); x.restore(); }
+/* viss, ko karte rāda: [vieta, zīme, krāsa, izmērs, vai rādīt pie malas]. Neizpētītās vietas nerāda; statuja, boss un draugi ir vienmēr */
+function signs() {
+  const l = [], o = G.idol, A = (e, ...q) => { if (known(e)) l.push([e, ...q]); }; A(G.hearth, 'fire', '#ff9a3a', 8);
+  for (const e of G.pots) if (e.k === 'dia') A(e, 'dia', '#bfefff', 6); for (const e of G.chests) if (!e.open && !e.big) A(e, 'chest', '#ffc233', 8.5); for (const e of G.camps) if (!e.done) A(e, { well: 'well', fight: 'fight', greed: 'greed' }[e.k], SHRINES[e.k].css, 9.5);
+  if (G.den.seen || known(DEN)) l.push([DEN, 'den', G.den.st > 1 ? '#8f8a80' : '#ff8a4a', 11]); for (const e of G.drops) if (e.k === 'pow') A(e, 'pow', POWS[e.v].css, 7.5);
+  for (const e of G.chests) if (e.big && !e.open) l.push([e, 'chest', '#ff5a4a', 11, 1]); if (G.dig) l.push([G.dig, 'dig', '#ff3a2a', 10, 1]); if (o.st < 3) l.push([o, o.st > 1 ? 'gate' : 'idol', o.st > 1 ? '#8ff4ff' : '#ffd24a', 12, 1]);
+  for (const e of G.foes) if (e.mini && !e.dead) l.push([e, 'crown', '#ff9a2a', 10, 1]); for (const e of G.foes) if (e.boss && !e.dead) l.push([e, 'skull', '#ff4ad8', 12, 1]); if (CO.run) for (const m of CO.mates.values()) if (m.live) l.push([m, 'mate', m.down ? '#ff4a3a' : PCOL[m.slot], 9.5, 1]); return l;
+}
+/* lielā karte: pieskaries mazajai kartei vai spied M */
+const LEG = [['idol', '#ffd24a', 'Statue of Atlas'], ['den', '#ff8a4a', 'Cave'], ['chest', '#ffc233', 'Chests'], ['well', SHRINES.well.css, 'Well of Wishes'], ['fight', SHRINES.fight.css, 'Arena of Ares'], ['greed', SHRINES.greed.css, 'Hand of Midas'], ['fire', '#ff9a3a', 'Healing fire'], ['crown', '#ff9a2a', 'Mini boss'], ['dia', '#bfefff', 'Diamonds']];
+function bigMap() {
+  if (mode !== 'play') return; mode = 'pause'; inp.x = inp.y = 0; inp.slide = false; sid = null; rest(); keys.clear(); sfx('ready', .1);
+  show(frame('Map', `<div class="bm"><canvas id="bigm" width="720" height="720"></canvas><div class="lg"><b id="expl"></b>${LEG.map(([k, c, n], i) => `<span><canvas width="48" height="48" data-i="${i}"></canvas>${n}</span>`).join('')}</div></div>`, { c: 'big' }), 'dim');
+  for (const c of ui.querySelectorAll('.lg canvas')) { const [k, col] = LEG[c.dataset.i]; sign(c.getContext('2d'), 24, 24, 19, k, col); } $('expl').textContent = tr(`Explored: ${explored()}%`); on('back', () => { ui.hidden = true; ui.innerHTML = ''; mode = 'play'; }); bigDraw();
+}
+function bigDraw() {
+  const c = $('bigm'), x = c.getContext('2d'), n = 720, k = n / R / 2, X1 = o => (o.x + R) * k, Y1 = o => (o.z + R) * k; x.fillStyle = FOGC; x.fillRect(0, 0, n, n); x.save(); x.beginPath(); x.arc(n / 2, n / 2, n / 2 - 3, 0, 7); x.clip(); x.imageSmoothingQuality = 'high'; x.drawImage(LAND, 0, 0, n, n); x.drawImage(G.fog.c, 0, 0, n, n); x.restore(); x.beginPath(); x.arc(n / 2, n / 2, n / 2 - 3, 0, 7); x.lineWidth = 4; x.strokeStyle = '#8a8474'; x.stroke();
+  for (const [o, s, col, r] of signs()) sign(x, X1(o), Y1(o), r * 1.42, s, col); hereAt(x, X1(p), Y1(p), PI - (p.look || p.dir), 1.7);
 }
 const put = (e, t) => { if (e.put !== t) e.textContent = e.put = t; }; // nemaina, ja teksts tas pats
 const mmss = t => `${floor(t / 60)}:${String(floor(t % 60)).padStart(2, '0')}`;
@@ -1223,7 +1314,7 @@ function vault() {
 const GEAR = '<svg viewBox="0 0 24 24"><path d="M10 1h4l.6 3 2.200.9L19.500 3.200l2.800 2.800-1.700 2.700.9 2.200 2.500.6v4l-3 .6-.9 2.200 1.700 2.500-2.800 2.800-2.700-1.700-2.200.9-.6 2.200h-4l-.6-3-2.200-.9-2.500 1.700-2.800-2.800 1.700-2.700-.9-2.200L0 14v-4l3-.6.9-2.200L2.200 4.700 5 1.900l2.700 1.700L9.500 3z" fill="#e8e4d8" transform="translate(.5 .5) scale(.95)"/><circle cx="12" cy="12" r="4" fill="#33312f"/></svg>';
 /* iestatījumi: viena rinda katrai lietai, izvēlētais ir zils; darbojas uzreiz */
 const SETS = [
-  ['q', 'Graphics quality', [[0, 'Auto'], [3, 'Low'], [2, 'Medium'], [1, 'High'], [4, 'Ultra']], 'Lower it if the game stutters'], ['look', 'Picture style', [[0, 'Retro pixels'], [1, 'Smooth']], ''],
+  ['q', 'Graphics quality', [[0, 'Auto'], [3, 'Low'], [2, 'Medium'], [1, 'High'], [4, 'Ultra']], 'Lower it if the game stutters'], ['look', 'Picture style', [[1, 'Smooth'], [0, 'Retro pixels']], ''],
   ['mute', 'Sound', [[0, 'On'], [1, 'Off']], ''], ['nomus', 'Music', [[0, 'On'], [1, 'Off']], ''], ['cam', 'Camera speed', [[1, 'Slow'], [0, 'Normal'], [2, 'Fast']], ''], ['noshake', 'Screen shake', [[0, 'On'], [1, 'Off']], ''], ['nonum', 'Damage numbers', [[0, 'On'], [1, 'Off']], ''], ['fps', 'Show FPS', [[1, 'On'], [0, 'Off']], 'Frames per second, 60 is smooth']
 ];
 function settings(back) {
@@ -1302,10 +1393,10 @@ const up = e => { if (e.pointerId === sid) { sid = null; inp.x = inp.y = 0; rest
 T.addEventListener('pointerup', up); T.addEventListener('pointercancel', up);
 const hold = (id, a, b) => { const e = $(id), u = () => { e.classList.remove('on'); b && b(); }; e.addEventListener('pointerdown', v => { v.preventDefault(); audio(); e.classList.add('on'); a(); }); for (const k of ['pointerup', 'pointercancel', 'pointerleave']) e.addEventListener(k, u); };
 hold('jump', () => { inp.jump = .16; jump(); }); hold('slide', () => inp.slide = true, () => inp.slide = false);
-$('open').addEventListener('pointerdown', e => { e.preventDefault(); openChest(); }); $('pause').onclick = pause;
+$('open').addEventListener('pointerdown', e => { e.preventDefault(); openChest(); }); $('pause').onclick = pause; $('mm').onclick = bigMap;
 addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (mode !== 'play') {
-    if (ui.hidden || e.repeat || e.target.tagName === 'INPUT') return; const b = k === 'escape' ? $('back') || $('skip') : k === 'enter' && document.activeElement.tagName !== 'BUTTON' ? ui.querySelector('.brk') : /^[1-9]$/.test(k) && screen !== 'home' ? $('c' + (k - 1)) : null; if (b) { e.preventDefault(); b.click(); } return;
-  } if (k === ' ') { e.preventDefault(); if (!e.repeat) { inp.jump = .16; jump(); } } else if (k === 'escape' || k === 'p') pause(); else if (k === 'e') openChest(); else if (/^(w|a|s|d|shift|arrow.*)$/.test(k)) { keys.add(k); e.preventDefault(); } });
+    if (ui.hidden || e.repeat || e.target.tagName === 'INPUT') return; const b = k === 'escape' || k === 'm' && $('bigm') ? $('back') || $('skip') : k === 'enter' && document.activeElement.tagName !== 'BUTTON' ? ui.querySelector('.brk') : /^[1-9]$/.test(k) && screen !== 'home' ? $('c' + (k - 1)) : null; if (b) { e.preventDefault(); b.click(); } return;
+  } if (k === ' ') { e.preventDefault(); if (!e.repeat) { inp.jump = .16; jump(); } } else if (k === 'escape' || k === 'p') pause(); else if (k === 'm') bigMap(); else if (k === 'e') openChest(); else if (/^(w|a|s|d|shift|arrow.*)$/.test(k)) { keys.add(k); e.preventDefault(); } });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase())); addEventListener('blur', () => keys.clear());
 addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('touchmove', e => { if (!ui.contains(e.target)) e.preventDefault(); }, { passive: false }); document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!CO.run) pause(); SND.stop(); } else SND.resume(); });
@@ -1327,8 +1418,8 @@ function size() {
 addEventListener('resize', () => setQ()); size();
 // grafikas līmeņi: 0 auto, 1 augsta, 2 vidēja, 3 zema. Auto pakāpjas uz leju tikai tad, ja telefons nespēj
 const top = min(devicePixelRatio || 1, 2);
-function setQ() { const k = save.q || (low ? 2 : 1); const hd = min(innerWidth, innerHeight) * (devicePixelRatio || 1); ratio = save.look ? [0, top, min(top, 1.5), min(top, 1.15), min(devicePixelRatio || 1, 3)][k] : hd / max(1, Math.round(hd / [0, 540, 450, 330, 720][k])) / min(innerWidth, innerHeight); GFX.retro(!save.look); $('gl').style.imageRendering = save.look ? '' : 'pixelated'; GFX.quality(k > 3 ? 2 : 3 - k); gl.setPixelRatio(ratio); size(); slow = .012; }
-function degrade() { slow = .012; if (!save.look && !low) { low = 1; setQ(); return; } if (save.look && ratio > 1.55) ratio = 1.5; else if (GFX.q > 1) GFX.quality(1); else if (save.look && ratio > 1.2) ratio = 1.15; else if (GFX.q) GFX.quality(0); else if (save.look && ratio > .85) ratio = .85; else return; gl.setPixelRatio(ratio); size(); }
+function setQ() { const k = save.q || (low ? 2 : 1); const hd = min(innerWidth, innerHeight) * (devicePixelRatio || 1); ratio = save.look ? [0, top, min(top, 1.5), min(top, 1.15), min(devicePixelRatio || 1, 3)][k] : hd / max(1, Math.round(hd / [0, 540, 450, 330, 720][k])) / min(innerWidth, innerHeight); GFX.retro(!save.look); GFX.msaa = save.look && k !== 3; $('gl').style.imageRendering = save.look ? '' : 'pixelated'; GFX.quality(k > 3 ? 2 : 3 - k); gl.setPixelRatio(ratio); size(); slow = .012; }
+function degrade() { slow = .012; if (!save.look && !low) { low = 1; setQ(); return; } if (save.look && ratio > 1.55) ratio = 1.5; else if (GFX.q > 1) GFX.quality(1); else if (GFX.msaa) GFX.msaa = false; else if (save.look && ratio > 1.2) ratio = 1.15; else if (GFX.q) GFX.quality(0); else if (save.look && ratio > .85) ratio = .85; else return; gl.setPixelRatio(ratio); size(); }
 let fn = 0, ft = 0; $('fps').hidden = !save.fps;
 let lt = 0, low = 0, slow = .012;
 function loop(t) {
@@ -1341,5 +1432,5 @@ function loop(t) {
   if (mode === 'cine') cineStep(dt); if (mode === 'x') return; draw(mode === 'play' || mode === 'menu' || mode === 'cine' || net ? dt : .001);
 }
 setQ(); Promise.all([retro(), I18N.load(save.lang || I18N.guess())]).then(() => { for (const k in POWS) { const m = POWS[k].im = new Image(); m.src = (ICON[POWS[k].i].match(/href="([^"]+)/) || [])[1] || ''; } save.intro > 1 ? menu() : film(); online(); $('load').remove(); requestAnimationFrame(loop); });
-window.dumpis = { CO, get hero() { return hero; }, SKILL, KIT, act, haz, aim, summon, tongues, menu, heroes, worlds, unlocks, shop, vault, trophies, how, board, pause, finish, choose, gate, start, cineStep, scene, pools, save, film, scene_, give, teach, boost, own, get cine() { return cine; }, sale, settings, NET, pray, smash, H, power, addArm, slots, get turned() { return turned; }, get G() { return G; }, get S() { return S; }, get mode() { return mode; }, p, inp, step, start, jump, openChest, get yaw() { return yaw; }, set yaw(v) { yaw = v; } };
+window.dumpis = { CO, get DEN() { return DEN; }, denAt, denR, known, bigMap, explored, get marks() { return MARKS_; }, get flora() { return flora; }, get hero() { return hero; }, SKILL, KIT, act, haz, aim, summon, tongues, menu, heroes, worlds, unlocks, shop, vault, trophies, how, board, pause, finish, choose, gate, start, cineStep, scene, pools, save, film, scene_, give, teach, boost, own, get cine() { return cine; }, sale, settings, NET, pray, smash, H, power, addArm, slots, get turned() { return turned; }, get G() { return G; }, get S() { return S; }, get mode() { return mode; }, p, inp, step, start, jump, openChest, get yaw() { return yaw; }, set yaw(v) { yaw = v; } };
 }

@@ -1,4 +1,12 @@
 LANG.de = {
+"You found a cave!": "Du hast eine Höhle gefunden!",
+"Cave": "Höhle",
+"Map": "Karte",
+"Explored: #%": "Erkundet: #%",
+"Healing fire": "Heilendes Feuer",
+"The cave is empty now. Take the treasure!": "Die Höhle ist leer. Nimm den Schatz!",
+"Every map hides one cave. Walk in and its master wakes up. It cannot leave the cave, so you can run out and rest. Beat it for a chest with # items.": "Auf jeder Karte ist eine Höhle versteckt. Geh hinein und ihr Herr erwacht. Er kann die Höhle nicht verlassen, du kannst also hinauslaufen und dich ausruhen. Besiege ihn für eine Truhe mit # Gegenständen.",
+"Dark places are not explored yet. Tap the small map to open the big one.": "Dunkle Stellen sind noch nicht erkundet. Tippe auf die kleine Karte, um die große zu öffnen.",
 "The statue wakes in #": "Die Statue erwacht in #",
 "The statue is awake!": "Die Statue ist erwacht!",
 "It wakes after # minutes": "Sie erwacht nach # Minuten",

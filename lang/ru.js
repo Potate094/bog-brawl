@@ -1,4 +1,12 @@
 LANG.ru = {
+"You found a cave!": "Ты нашёл пещеру!",
+"Cave": "Пещера",
+"Map": "Карта",
+"Explored: #%": "Исследовано: #%",
+"Healing fire": "Целебный огонь",
+"The cave is empty now. Take the treasure!": "Пещера пуста. Забирай сокровище!",
+"Every map hides one cave. Walk in and its master wakes up. It cannot leave the cave, so you can run out and rest. Beat it for a chest with # items.": "На каждой карте спрятана пещера. Войди, и её хозяин проснётся. Он не может выйти, так что можно выбежать и отдохнуть. Победи его и получи сундук с # предметами.",
+"Dark places are not explored yet. Tap the small map to open the big one.": "Тёмные места ещё не исследованы. Нажми на маленькую карту, чтобы открыть большую.",
 "The statue wakes in #": "Статуя проснётся через #",
 "The statue is awake!": "Статуя проснулась!",
 "It wakes after # minutes": "Она просыпается через # минут",

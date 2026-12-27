@@ -18,6 +18,7 @@ An original 3D survival game for phones held sideways. Pick a hero, survive the 
 
 | Version | Date | Android | Windows | New |
 | --- | --- | --- | --- | --- |
+| **1.4.0** | 2026-12-27 | [BogBrawl.apk](https://github.com/Potate094/bog-brawl/raw/main/downloads/1.4.0/BogBrawl.apk) | [BogBrawl-Setup.exe](https://github.com/Potate094/bog-brawl/raw/main/downloads/1.4.0/BogBrawl-Setup.exe) | A cave with its own boss on every map. A new map with clear signs, a big view and fog over places you have not explored. Smooth edges instead of pixels. More room between buildings, trees and rocks |
 | **1.3.0** | 2026-12-27 | [BogBrawl.apk](https://github.com/Potate094/bog-brawl/raw/main/downloads/1.3.0/BogBrawl.apk) | [BogBrawl-Setup.exe](https://github.com/Potate094/bog-brawl/raw/main/downloads/1.3.0/BogBrawl-Setup.exe) | Monsters and bosses with smooth bodies and real shadows. Bigger maps, monsters come from every side. Ten minute stages, slower levels. The game offers its own updates |
 | 1.2.0 | 2026-12-27 | [BogBrawl.apk](https://github.com/Potate094/bog-brawl/raw/main/downloads/1.2.0/BogBrawl.apk) | [BogBrawl-Setup.exe](https://github.com/Potate094/bog-brawl/raw/main/downloads/1.2.0/BogBrawl-Setup.exe) | Co-op, big bosses, nine maps, 28 languages |
 
@@ -50,6 +51,8 @@ Settings, Language. English and Latvian are complete, with their own storyteller
 ## Play
 
 Open `index.html` in a browser. There is nothing to build or install. An internet connection is only needed for the fonts and for playing together.
+
+Every map starts dark and opens up as you walk. Tap the small map (or press M) for the big one. Each map also hides one cave with its own boss.
 
 The online leaderboard works only in the claude.ai version. Everywhere else your best run is saved on your own device.
 

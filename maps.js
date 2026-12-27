@@ -90,5 +90,35 @@ const MAPS = (() => {
       add: [['rock', 60, [.8, 1.7], 1.2], ['dead', 40, [.8, 1.2], .35], ['spike', 30, [.7, 1.1], .75]],
       deco: [['bones', 170, [.7, 1.8], 'dry'], ['skulls', 120, [.8, 1.7], 'dry']] }
   ];
-  return { list, geo };
+  /* ala: kalns ar ieeju un lielu zāli iekšā. Ieeja skatās uz +z, y = 0 ir zeme pie ieejas, grīda ir 3 m zemāk */
+  const LOOK = [{ r: ['#77705f', '#8a826e', '#655f51'], top: '#5d8a3a', in: ['#6b6258', '#7a7064', '#5a524a'], c: '#8ff4ff', c2: '#6fd8fe' }, { r: ['#dfe4f2', '#c9d1e8', '#f0ecdf'], top: '#ffffff', in: ['#aab2d0', '#bcc4de', '#98a0c4'], c: '#ecb0ff', c2: '#fff0a0' }, { r: ['#46343c', '#573f45', '#382a32'], top: '#2c2228', in: ['#54383a', '#643f3c', '#442e34'], c: '#ff7a20', c2: '#ffe45c' }];
+  const denFloor = r => -3 * sm((19 - r) / 7);
+  function cave(w) {
+    const K = LOOK[w], NA = 60, NV = 12, GA = 3, GV = 5, ns = (a, v, s) => sin(a * 3 + s) * .5 + sin(a * 7 + v * 5 + s) * .3 + sin(a * 13 - v * 9 + s * 2) * .2, wrap = i => (i % NA + NA) % NA;
+    const pt = (R0, y0, y1, e, n) => (i, j) => { i = wrap(i); const a = i / NA * Math.PI * 2, v = j / NV, r = R0 * cos(v * Math.PI / 2) ** e * (1 + n * ns(a, v, R0)); return [sin(a) * r, y0 + (y1 - y0) * sin(v * Math.PI / 2) * (1 + n * .7 * ns(a, v, R0 + 2)), cos(a) * r]; };
+    const O = pt(22, -2.5, 13.5, .72, .075), I = pt(17.3, -4.6, 11, .5, .06), hole = (i, j) => j < GV && (wrap(i) < GA || wrap(i) >= NA - GA);
+    const sheet = () => ({ pos: [], nor: [], col: [], glo: [] }), c = new THREE.Color(), n = new V3(), u = new V3(), q = new V3();
+    const tri = (m, a, b, d, col) => { u.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); q.set(d[0] - a[0], d[1] - a[1], d[2] - a[2]); n.crossVectors(u, q); if (n.lengthSq() < 1e-8) return; n.normalize(); c.set(col(n)).convertSRGBToLinear(); for (const p of [a, b, d]) { m.pos.push(...p); m.nor.push(n.x, n.y, n.z); m.col.push(c.r, c.g, c.b); m.glo.push(0); } };
+    const mix = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString(), four4 = (m, a, b, d, e, col) => { tri(m, a, b, d, col); tri(m, a, d, e, col); }, out = sheet(), inn = sheet();
+    for (let i = 0; i < NA; i++) for (let j = 0; j < NV; j++) {
+      if (hole(i, j)) continue; const k = floor((sin(i * 12.9 + j * 78.2) * 437.5 % 1 + 1) % 1 * 3); four4(out, O(i, j), O(i + 1, j), O(i + 1, j + 1), O(i, j + 1), v => v.y > .62 ? mix(K.top, K.r[k], k * .12) : mix(K.r[0], K.r[k], .4)); four4(inn, I(i, j), I(i, j + 1), I(i + 1, j + 1), I(i + 1, j), () => mix(K.in[0], K.in[k], .45));
+    }
+    // ieejas sānu sienas un griesti
+    for (let j = 0; j < GV; j++) { four4(inn, I(GA, j), O(GA, j), O(GA, j + 1), I(GA, j + 1), () => K.in[j % 3]); four4(inn, O(-GA, j), I(-GA, j), I(-GA, j + 1), O(-GA, j + 1), () => K.in[j % 3]); }
+    for (let i = -GA; i < GA; i++) four4(inn, I(i, GV), I(i + 1, GV), O(i + 1, GV), O(i, GV), () => K.in[(i + 9) % 3]);
+    const at = (a, r, y) => [sin(a) * r, y, cos(a) * r], rocks = [], L = [], roof = r => -4.6 + 15.6 * Math.sqrt(max(0, 1 - (r / 17.3) ** 4));
+    // akmeņu arka ap ieeju
+    for (let i = 0; i <= 12; i++) { const t = i / 12 * Math.PI, x = cos(t) * 6.7, y = sin(t) * 7.6 - .4, z = 20.6 - sin(t) * 2.6; rocks.push([ROCK, K.r[i % 3], [x, y, z], [1.35 + (i % 3) * .28, 1.2 + (i % 2) * .35, 1.5], [i, i * 2, i * .5]]); }
+    for (let i = 0; i <= 14; i++) { const t = i / 14 * Math.PI, x = cos(t) * 6.3, y = sin(t) * 7.4 - 2.2, z = 17 - sin(t) * 1.8; L.push([ROCK, K.in[i % 3], [x, y, z], [1.25 + (i % 3) * .3, 1.3 + (i % 2) * .35, 1.1], [i * 1.3, i, i * .7]]); }
+    for (const s of [-1, 1]) rocks.push([ROCK, K.r[0], [s * 8.6, -.1, 21.5], [1.5, 1.3, 1.4], [s, 1, 0]], [ROCK, K.r[1], [s * 9.4, -.2, 23.6], [.9, .8, .9], [2, s, 0]]);
+    // zāle: stalaktīti, stalagmīti, kristāli, lāpas, kauli un zelts
+    for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 3 + (i * 37 % 100) / 100 * 11.5, h = 1.3 + (i % 4) * .7; L.push([CONF, K.in[i % 3], at(a, r, roof(r) - h / 2 + .4), [.38 + (i % 3) * .14, h, .38 + (i % 3) * .14], [3.1416, i, 0]]); }
+    for (let i = 0; i < 24; i++) { const a = .5 + i / 23 * 5.28, r = 15.7 - (i % 3) * .35, h = .7 + (i * 5 % 4) * .32; L.push([CONF, K.in[(i + 1) % 3], at(a, r, denFloor(r) + h / 2 - .2), [.6, h, .6], [0, i, 0]]); }
+    for (let i = 0; i < 7; i++) { const a = .85 + i * .76, r = 15.2, y = denFloor(r); for (let k = 0; k < 4; k++) { const h = 1 + ((i + k * 3) % 4) * .45, t = (k - 1.5) * .3; L.push([CONF, k % 2 ? K.c : K.c2, [sin(a) * r + cos(a) * t * 1.5, y + h * .42, cos(a) * r - sin(a) * t * 1.5], [.26, h, .26], [cos(a) * -.25, 0, t * .8]]); } }
+    for (let i = 0; i < 6; i++) { const a = .62 + i * 1.004, p = at(a, 15.9, 1.5), e = at(a, 15.2, 2.5); L.push(seg('#5a3820', p, e, .11), [CONF, '#ff7a20', [e[0], e[1] + .45, e[2]], [.3, .9, .3]], [CONF, '#ffe45c', [e[0], e[1] + .35, e[2]], [.17, .6, .17]]); }
+    for (let i = 0; i < 16; i++) { const a = Math.PI + (i % 5 - 2) * .11, r = 14.6 - floor(i / 5) * .55; L.push([i % 4 ? SPL : BOX, i % 3 ? '#ffc233' : '#e0a01c', at(a, r, denFloor(r) + .12 + (i % 2) * .16), [.42, .26, .42], [0, i, 0]]); }
+    for (let i = 0; i < 9; i++) { const a = 1.2 + i * .53, r = 13.4 + (i % 2) * .9, p = at(a, r, denFloor(r) + .15); L.push(seg('#e8dcc0', p, [p[0] + .8, p[1] + .1, p[2] + .5 - (i % 3) * .5], .1), [SP2, '#efe6d0', [p[0] - .3, p[1] + .12, p[2]], [.3, .27, .3]]); }
+    return { out: bake(build(rocks, [out]), .7, 1.12), inn: bake(build(L, [inn]), .75, 1.05) };
+  }
+  return { list, geo, cave, denFloor };
 })();

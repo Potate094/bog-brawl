@@ -1,4 +1,12 @@
 LANG.uk = {
+"You found a cave!": "Ти знайшов печеру!",
+"Cave": "Печера",
+"Map": "Карта",
+"Explored: #%": "Досліджено: #%",
+"Healing fire": "Цілющий вогонь",
+"The cave is empty now. Take the treasure!": "Печера порожня. Забирай скарб!",
+"Every map hides one cave. Walk in and its master wakes up. It cannot leave the cave, so you can run out and rest. Beat it for a chest with # items.": "На кожній карті є печера. Увійди, і її господар прокинеться. Він не може вийти, тож можна вибігти й відпочити. Переможи його й отримай скриню з # предметами.",
+"Dark places are not explored yet. Tap the small map to open the big one.": "Темні місця ще не досліджені. Торкнися малої карти, щоб відкрити велику.",
 "The statue wakes in #": "Статуя прокинеться через #",
 "The statue is awake!": "Статуя прокинулася!",
 "It wakes after # minutes": "Вона прокидається через # хвилин",

@@ -1,4 +1,10 @@
 LANG.hr = {
+"You found a cave!": "Pronašao si špilju!",
+"Cave": "Špilja",
+"Map": "Karta",
+"Explored: #%": "Istraženo: #%",
+"Healing fire": "Iscjeljujuća vatra",
+"The cave is empty now. Take the treasure!": "Špilja je prazna. Uzmi blago!",
 "The statue wakes in #": "Kip se budi za #",
 "The statue is awake!": "Kip se probudio!",
 "It wakes after # minutes": "Budi se nakon # minuta",

@@ -1,4 +1,12 @@
 LANG.lt = {
+"You found a cave!": "Radai olą!",
+"Cave": "Ola",
+"Map": "Žemėlapis",
+"Explored: #%": "Ištirta: #%",
+"Healing fire": "Gydanti ugnis",
+"The cave is empty now. Take the treasure!": "Ola tuščia. Imk lobį!",
+"Every map hides one cave. Walk in and its master wakes up. It cannot leave the cave, so you can run out and rest. Beat it for a chest with # items.": "Kiekviename žemėlapyje paslėpta viena ola. Įeik, ir pabus jos šeimininkas. Jis negali išeiti, todėl gali išbėgti ir pailsėti. Nugalėk jį ir gauk skrynią su # daiktais.",
+"Dark places are not explored yet. Tap the small map to open the big one.": "Tamsios vietos dar neištirtos. Paliesk mažą žemėlapį, kad atidarytum didelį.",
 "The statue wakes in #": "Statula pabus po #",
 "The statue is awake!": "Statula pabudo!",
 "It wakes after # minutes": "Ji pabunda po # minučių",

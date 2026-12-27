@@ -1,4 +1,10 @@
 LANG.sl = {
+"You found a cave!": "Našel si jamo!",
+"Cave": "Jama",
+"Map": "Zemljevid",
+"Explored: #%": "Raziskano: #%",
+"Healing fire": "Zdravilni ogenj",
+"The cave is empty now. Take the treasure!": "Jama je prazna. Vzemi zaklad!",
 "The statue wakes in #": "Kip se zbudi čez #",
 "The statue is awake!": "Kip se je zbudil!",
 "It wakes after # minutes": "Zbudi se po # minutah",
