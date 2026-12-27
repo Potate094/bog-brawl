@@ -1,28 +1,28 @@
 {
-  "version": "1.4.0",
+  "version": "1.4.1",
   "date": "2026-12-27",
   "notes": {
     "en": [
-      "A cave with its own boss on every map",
-      "A new map with clear signs, a big view and fog over places you have not explored",
-      "Smooth edges instead of pixels",
-      "More room between buildings, trees and rocks"
+      "All 19 heroes sculpted anew: faces, hair, beards, armor and cloth",
+      "New sculpted monsters and nine big bosses",
+      "Smoother movement: elbows, chest, wings and tails",
+      "Faster start and less memory"
     ],
     "lv": [
-      "Katrā kartē ala ar savu bosu",
-      "Jauna karte ar skaidrām zīmēm, lielo skatu un miglu neizpētītajās vietās",
-      "Gludas malas pikseļu vietā",
-      "Vairāk vietas starp ēkām, kokiem un akmeņiem"
+      "Visi 19 varoņi veidoti no jauna: sejas, mati, bārdas, bruņas un drēbes",
+      "Jauni monstri un deviņi lielie bosi",
+      "Plūstošākas kustības: elkoņi, krūtis, spārni un astes",
+      "Ātrāka ielāde un mazāk atmiņas"
     ]
   },
   "android": {
-    "url": "https://raw.githubusercontent.com/Potate094/bog-brawl/main/downloads/1.4.0/BogBrawl.apk",
-    "size": 8765122,
-    "sha256": "8fba5b7a1b07830567e27e34d2600b953292cae6f94d8996c3352e8b4eed25f4"
+    "url": "https://raw.githubusercontent.com/Potate094/bog-brawl/main/downloads/1.4.1/BogBrawl.apk",
+    "size": 11896434,
+    "sha256": "5cab36c1727b6aa13da66598092ce33506dfaee3be0f59cbd36a0ca4111e0f4b"
   },
   "windows": {
-    "url": "https://raw.githubusercontent.com/Potate094/bog-brawl/main/downloads/1.4.0/BogBrawl-Setup.exe",
-    "size": 100873973,
-    "sha256": "a268a0b6120e294ec64ea425da3d9eeb5f339e4d58585794766b46e5ddd4ca63"
+    "url": "https://raw.githubusercontent.com/Potate094/bog-brawl/main/downloads/1.4.1/BogBrawl-Setup.exe",
+    "size": 104244633,
+    "sha256": "3f3056d2119113d45e7a5be42976800ae780def5d38d8a139c47fdc1903f2de2"
   }
 }
