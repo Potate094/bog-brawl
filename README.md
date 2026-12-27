@@ -1,6 +1,6 @@
 # <img src="icon.png" width="40" alt=""> Bog Brawl
 
-An original 3D survival game for phones held sideways. Pick a hero, survive the monsters of Earth, Heaven and Hell, wake the Statue of Atlas, beat its boss and leave through the gate.
+An original 3D survival game for phones held sideways. Pick a hero, survive the monsters of Earth, Heaven and Hell, wake the Statue of Atlas, beat its boss and leave through the gate. Nine maps, nine big bosses with their own attacks, and online co-op for up to four players.
 
 ## Download and play
 
@@ -11,6 +11,16 @@ An original 3D survival game for phones held sideways. Pick a hero, survive the 
 **Windows:** open `BogBrawl-Setup.exe`. The game gets a desktop icon and starts. If Windows shows a blue warning, click More info, then Run anyway: the file is not signed with a paid certificate.
 
 **Keys on a computer:** W A S D to run, mouse drag to look, Space to jump, Shift to slide, Esc to pause, F11 for full screen.
+
+## Play together
+
+Tap **Play together**, create a room and send the 6-character code to your friends. They tap **Join a room** and type it. Up to four players, on Android and Windows in any mix. Everyone needs the same game version.
+
+The free public [PeerJS](https://peerjs.com) server only introduces the devices to each other. After that they connect directly, so players' devices can see each other's internet address: play with people you know. Some strict mobile or school networks block direct connections.
+
+## Languages
+
+Settings, Language. English and Latvian are complete, with their own storyteller voice and intro. The other 26 European languages cover the most important texts, use English for the rest, and play the English voice. Those translations were not checked by native speakers, so corrections are welcome in `lang`.
 
 ## Trailer
 
@@ -30,7 +40,7 @@ An original 3D survival game for phones held sideways. Pick a hero, survive the 
 
 ## Play
 
-Open `index.html` in a browser. There is nothing to build or install. An internet connection is only needed for the fonts.
+Open `index.html` in a browser. There is nothing to build or install. An internet connection is only needed for the fonts and for playing together.
 
 The online leaderboard works only in the claude.ai version. Everywhere else your best run is saved on your own device.
 
@@ -54,6 +64,10 @@ The Apps workflow in the Actions tab builds and starts all three. The Android si
 | `game.js` | Game rules, controls, menus |
 | `data.js` | Heroes, weapons, books, items, monsters, story, quests |
 | `models.js` | 3D models, all built in code |
+| `maps.js` | The nine maps: terrain, plants, landmarks |
+| `bosses.js` | The nine bosses: jointed models and animations |
+| `coop.js` | Connection for playing together |
+| `i18n.js`, `lang` | Languages |
 | `gfx.js` | Lighting, water, colours, effects |
 | `audio.js` | Music and sounds, all made in code |
 | `world0.jpg` to `world2.jpg` | Pictures for the world page |
@@ -62,4 +76,5 @@ The Apps workflow in the Actions tab builds and starts all three. The Android si
 | `voice` | The storyteller in the intro and the ending, made with ElevenLabs |
 | `media` | Trailer and screenshots |
 | `apps` | Android, Windows and iPhone apps |
+| `peerjs.min.js` | [PeerJS](https://peerjs.com) 1.5.5, MIT licence |
 | `three.min.js` | [three.js](https://threejs.org) r128, MIT licence |
