@@ -14,7 +14,8 @@ cpSync(join(here, 'fonts'), join(out, 'fonts'), { recursive: true });
 const page = readFileSync(join(game, 'index.html'), 'utf8'), link = /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^>]*>/;
 if (!link.test(page)) throw new Error('The font link in index.html has changed. Update prepare.mjs.');
 const name = process.argv[2] === 'ios' ? 'game.html' : 'index.html';
-writeFileSync(join(out, name), page.replace(link, `<link rel="stylesheet" href="fonts/fonts.css">
+if (name === 'index.html') cpSync(join(here, 'update.js'), join(out, 'update.js'));
+writeFileSync(join(out, name), page.replace('</body>', name === 'index.html' ? '<script src="update.js"></script></body>' : '</body>').replace(link, `<link rel="stylesheet" href="fonts/fonts.css">
 <script>Object.defineProperty(document, 'fullscreenEnabled', { get: () => false });</script>`));
 // iPhone: the game sits inside a frame that stays clear of the notch.
 if (name === 'game.html') writeFileSync(join(out, 'index.html'), `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Bog Brawl</title><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">

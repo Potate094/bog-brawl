@@ -27,7 +27,14 @@ VIAddVersionKey LegalCopyright "Bog Brawl"
 
 Section
   nsExec::Exec 'taskkill /IM "Bog Brawl.exe"'
-  Sleep 500
+  StrCpy $0 0
+  wait: ; the game may still be closing: up to 15 seconds
+    Delete "$INSTDIR\Bog Brawl.exe"
+    IfFileExists "$INSTDIR\Bog Brawl.exe" 0 free
+    Sleep 500
+    IntOp $0 $0 + 1
+    IntCmp $0 30 free wait free
+  free:
   SetOutPath "$INSTDIR"
   File /r "${DIR}/*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
@@ -40,6 +47,8 @@ Section
   WriteRegStr HKCU "${UN}" UninstallString '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKCU "${UN}" NoModify 1
   WriteRegDWORD HKCU "${UN}" NoRepair 1
+  IfSilent 0 +2 ; an update from inside the game: open the game again
+    Exec '"$INSTDIR\Bog Brawl.exe"'
 SectionEnd
 
 Section Uninstall

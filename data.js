@@ -443,7 +443,7 @@ const TUTS = {
   pow: ['magnet', 'Powerups', 'Monsters drop these glowing balls. Run over one to use it at once. The picture shows what it does.'],
   mini: ['crown2', 'Mini boss', 'Look for the crown. A red circle on the ground means a charge: step aside. Beat it and it drops a red chest with an item.'],
   trove: ['chest3', 'Boss chest', 'Bosses leave a red chest. Walk up to it and it opens by itself. A big boss gives 3 items, a mini boss gives 1.'],
-  idol: ['globe2', 'Statue of Atlas', 'Stand in the circle. First you pick 1 of 3 items, then the big boss comes. Fast flyers join the fight, first 10x stronger, then 100x. Beat the boss and they are gone.'],
+  idol: ['globe2', 'Statue of Atlas', 'It wakes after 8 minutes. Stand in the circle. First you pick 1 of 3 items, then the big boss comes. Fast flyers join the fight, first 10x stronger, then 100x. Beat the boss and they are gone.'],
   gate: ['gate2', 'The gate is open', 'Walk between the legs of the statue to finish the stage. Ghosts keep coming, stronger every second, until you leave or die.'],
   secret: ['question', 'Secrets', 'Every map hides owls, an old map and something strange. Leave the trail and listen for a soft chime. Secrets count as quests.']
 };
