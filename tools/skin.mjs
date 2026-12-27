@@ -3,7 +3,7 @@
 import { Worker, isMainThread, workerData, parentPort } from 'worker_threads'; import fs from 'fs'; import vm from 'vm'; import path from 'path'; import { fileURLToPath } from 'url';
 import { M, root, read } from './box.mjs'; import { make } from './sculpt.mjs'; import { build } from './figures.mjs';
 const { THREE } = M, { max, min, abs, round, sqrt, hypot } = Math, { Fig, bake } = make(THREE, M.GLOW), S = build(Fig), OUT = process.env.OUT || path.join(root, 'skins.js');
-const GL = [...new Set([...Object.values(M.GLOW), 2, 2.4, 1, .8, .5, -.8, -.7, -.65])].sort((a, b) => a - b), near = v => { let b = 0, d = 9; GL.forEach((g, i) => { if (g * v > 0 && abs(g - v) < d) { d = abs(g - v); b = i + 1; } }); return b; };
+const GL = [...new Set([...Object.values(M.GLOW), 2, 2.4, 1, .8, .5, -.8, -.7, -.65, -.15])].sort((a, b) => a - b), near = v => { let b = 0, d = 9; GL.forEach((g, i) => { if (g * v > 0 && abs(g - v) < d) { d = abs(g - v); b = i + 1; } }); return b; };
 /* ---- vecie monstri: katra forma = savs kauls, B poza no FOE_SRC ---- */
 const kind = g => { const q = g.parameters || {}; if (g.type === 'SphereGeometry' && !(q.phiLength < 6) && !(q.thetaLength < 3)) return 'o'; if (g.type === 'BoxGeometry') return 'b'; if (g.type === 'CylinderGeometry' && !q.openEnded && q.height === 1 && g !== M.DISC && !(q.thetaLength < 6)) return q.radiusTop ? 'r' : 'c'; return 'x'; };
 const nat = hex => { const c = new THREE.Color(hex), q = {}; c.getHSL(q); c.setHSL(q.h, q.s * (q.l > .8 ? .55 : .62), q.l > .5 ? .5 + (q.l - .5) * .72 : q.l * .95); return '#' + c.getHexString(); }, steel = hex => { const q = {}; new THREE.Color(hex).getHSL(q); return q.s < .22 && q.l > .55 && q.h > .5 && q.h < .72; };
@@ -28,7 +28,7 @@ function pack(g, del, rig) {
 const rigOf = F => { const N = Object.keys(F.B); return N.map(k => { const [p, x, y, z] = F.B[k]; return [k, p ? N.indexOf(p) : -1, ...[x, y, z].map(v => +v.toFixed(4))]; }); };
 export function one(k) {
   if (k[0] === '@') { const F = S.BOSS[k.slice(1)](), g = bake(F, { verts: 8200, h: .0145 }); return [...pack(g, null, 1), rigOf(F)]; }
-  if (k[0] === '#') { const F = S.HERO[k.slice(1)](), g = bake(F, { verts: 5600, h: .0125, paint: .34 }); return [...pack(g, null, 1), rigOf(F)]; }
+  if (k[0] === '#') { const F = S.HERO[k.slice(1)](), g = bake(F, { verts: 5000, h: .0125, paint: .34 }); return [...pack(g, null, 1), rigOf(F)]; }
   const m = S.MON[k]; let F, WA, WB, q = 1; if (m) { F = m[1](); WA = m[1](m[2](1)).W; WB = m[1](m[2](-1)).W; } else { const l = legacy(k); F = l.F; WA = F.W; WB = l.WB; }
   const big = ['titan', 'cronus', 'minotaur', 'magma', 'demon', 'griffin', 'golem', 'statue'].includes(k), lo1 = bake(F, { h: big ? .034 : .026, lods: [big ? 620 : 430] }).map(g => g); const L = [bake(F, { h: big ? .017 : .016, verts: ['golem', 'statue'].includes(k) ? 2600 : big ? 3900 : 1850 }), lo1[0]]; let lo = 0; if (m) { const [P] = skinned(L[0], WA, F.R0); let hi = -9; lo = 9; const ys = []; for (let i = 1; i < P.length; i += 3) ys.push(P[i]); ys.sort((a, b) => a - b); lo = ys[ys.length * .002 | 0]; hi = ys[ys.length * .995 | 0]; q = m[0] / (hi - lo); }
   return L.map(g => { const [A, Na] = skinned(g, WA, F.R0), [B] = skinned(g, WB, F.R0), f = P => P.map((v, i) => (v - (i % 3 === 1 ? lo : 0)) * q), a = f(A), b = f(B); return pack({ ...g, pos: Array.from(a), nor: Array.from(Na) }, Array.from(b, (v, i) => v - a[i])); });

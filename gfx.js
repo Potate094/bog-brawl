@@ -86,8 +86,8 @@ const GFX = (() => {
         // koks starp kameru un varoni izplēn punktiņos
         vec3 hv=(viewMatrix*vec4(uP+vec3(0.,1.4,0.),1.)).xyz,pv=-vViewPosition;float ht=dot(pv,hv)/dot(hv,hv),hd=length(pv-hv*ht);
         float fade=ht<.93?smoothstep(1.7,3.4,hd):1.;fade=min(fade,smoothstep(2.,6.,length(pv)));if(fade<.995&&fade<fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))+.01)discard;
-        if(vG<-.5)normal=normalize(vNormal);else ` : ''}normal=bumpN(-vViewPosition,normal,dt.r*.6+dt.g*.4,uB${met ? '*(vG<-.3?.12:.55)' : ''});
-        diffuseColor.rgb*=.72+.56*dt.r;roughnessFactor=clamp(roughnessFactor+(dt.a-.5)*.55,.12,1.);${met ? 'if(vG<-.3){metalnessFactor=-vG*.8;roughnessFactor=.38+dt.a*.1;diffuseColor.rgb*=1.15;}' : ''}`)
+        if(vG<-.5)normal=normalize(vNormal);else ` : ''}normal=bumpN(-vViewPosition,normal,dt.r*.6+dt.g*.4,uB${met ? '*(vG<-.3?.12:vG<-.05?.1:.55)' : ''});
+        diffuseColor.rgb*=${met ? 'vG<-.05&&vG>-.3?1.:' : ''}.72+.56*dt.r;roughnessFactor=clamp(roughnessFactor+(dt.a-.5)*.55,.12,1.);${met ? 'if(vG<-.3){metalnessFactor=-vG*.8;roughnessFactor=.38+dt.a*.1;diffuseColor.rgb*=1.15;}' : ''}`)
         .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=vColor*((vG>.01&&vG<.1?uN*2.2:max(vG,0.))+uG);${rim ? `totalEmissiveRadiance+=vec3(${rim.map(v => v.toFixed(2))})*pow(1.-abs(dot(normal,normalize(vViewPosition))),2.6)*(.16+uN*.75);` : ''}
         ${tree ? 'if(vG<-.5){vec3 sv=normalize((viewMatrix*vec4(uSunD,0.)).xyz);totalEmissiveRadiance+=vColor*uSunL*(.10+.75*pow(max(0.,dot(normalize(pv),sv)),3.));}' : ''}`);
     };

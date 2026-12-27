@@ -76,7 +76,7 @@ The Apps workflow in the Actions tab builds and starts all three. The Android si
 | `game.js` | Game rules, controls, menus |
 | `data.js` | Heroes, weapons, books, items, monsters, story, quests |
 | `models.js` | 3D models, all built in code |
-| `skins.js` | Smooth monster and boss bodies, made from `tools/figures.mjs` and `models.js` with `node tools/skin.mjs` |
+| `skins.js` | Smooth monster and boss bodies, made from `tools/figures.mjs`, `tools/visage.mjs` and `models.js` with `node tools/skin.mjs` |
 | `maps.js` | The nine maps: terrain, plants, landmarks |
 | `bosses.js` | The nine bosses: jointed models and animations |
 | `coop.js` | Connection for playing together |

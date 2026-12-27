@@ -27,7 +27,7 @@ export function make(THREE, GLOW) {
     bone(n, m) { this.W[n] = m; this.R0[n] = [0, 0, 0]; this.B[n] = ['', 0, 0, 0]; }
     on(b, o = {}) { this.cur = { b, g: 'skin', k: .04, t: 'skin', ...o }; return this; } // uz kura kaula un no kāda materiāla
     add(f, c, ctr, r, o = {}, M) { const q = { ...this.cur, ...o }, m = this.W[q.b].clone(); if (M) m.multiply(M); q.f = f; q.c = c; q.i = m.clone().invert().elements; q.ctr = V3(...ctr).applyMatrix4(m); q.r = r; q.lin = lin(c); q.glow = GLOW[c] || 0; (q.cut ? this.C : this.P).push(q); return this; }
-    piece(b, c, pos, nor, idx, glow = 0) { (this.X = this.X || []).push({ b, lin: lin(c), pos, nor, idx, glow }); return this; } // gatavi trijstūri (acis)
+    piece(b, c, pos, nor, idx, glow = 0) { (this.X = this.X || []).push({ b, lin: Array.isArray(c) ? 0 : lin(c), rgb: c, pos, nor, idx, glow }); return this; } // gatavi trijstūri (acis)
     glowOf(c) { return GLOW[c] || 0; }
     mat(p, r) { const o = new THREE.Object3D(); o.position.set(...p); if (r) o.rotation.set(...r); o.updateMatrix(); return o.matrix; }
     ell(c, p, r, rot, o) { const [a, b, d] = r.length ? r : [r, r, r], m = min(a, b, d); return this.add((x, y, z) => { const k0 = hypot(x / a, y / b, z / d), k1 = hypot(x / a / a, y / b / b, z / d / d); return k1 < 1e-6 ? -m : k0 * (k0 - 1) / k1; }, c, [0, 0, 0], max(a, b, d), o, this.mat(p, rot)); }
@@ -131,7 +131,7 @@ export function make(THREE, GLOW) {
         const T2 = Object.entries(W).filter(q => q[1] > 1e-3).sort((p, q) => q[1] - p[1]).slice(0, 3); sw = T2.reduce((p, q) => p + q[1], 0); const M = new THREE.Matrix4(); M.elements.fill(0); for (const [q, v] of T2) for (let j = 0; j < 16; j++) M.elements[j] += inv[q].elements[j] * v / sw; const p0 = V3(x, y, z).applyMatrix4(M.clone().invert()), R3 = new THREE.Matrix3().setFromMatrix4(M).transpose(), n1 = V3(...N).applyMatrix3(R3).normalize();
         P[i * 3] = p0.x; P[i * 3 + 1] = p0.y; P[i * 3 + 2] = p0.z; nor.push(n1.x, n1.y, n1.z); rgb.push(...c); glo.push(gl0); wn.push(...N); for (let j = 0; j < 3; j++) { bi.push(T2[j] ? names.indexOf(T2[j][0]) : 0); bw.push(T2[j] ? T2[j][1] / sw : 0); }
       }
-      for (const X of tg ? F.X || [] : []) { const b = names.indexOf(X.b), o = F.R0[X.b], q = P.length / 3, m = F.W[X.b]; for (let i = 0; i < X.pos.length; i += 3) { P.push(X.pos[i] + o[0], X.pos[i + 1] + o[1], X.pos[i + 2] + o[2]); nor.push(X.nor[i], X.nor[i + 1], X.nor[i + 2]); rgb.push(...X.lin); glo.push(X.glow || 0); bi.push(b, 0, 0); bw.push(1, 0, 0); const w = V3(X.pos[i], X.pos[i + 1], X.pos[i + 2]).applyMatrix4(m), n = V3(X.nor[i], X.nor[i + 1], X.nor[i + 2]).transformDirection(m); wp.push(w.x, w.y, w.z); wn.push(n.x, n.y, n.z); } for (const v of X.idx) I.push(q + v); }
+      for (const X of tg ? F.X || [] : []) { const b = names.indexOf(X.b), o = F.R0[X.b], q = P.length / 3, m = F.W[X.b]; for (let i = 0; i < X.pos.length; i += 3) { P.push(X.pos[i] + o[0], X.pos[i + 1] + o[1], X.pos[i + 2] + o[2]); nor.push(X.nor[i], X.nor[i + 1], X.nor[i + 2]); rgb.push(...(X.lin || X.rgb.slice(i, i + 3))); glo.push(X.glow || 0); bi.push(b, 0, 0); bw.push(1, 0, 0); const w = V3(X.pos[i], X.pos[i + 1], X.pos[i + 2]).applyMatrix4(m), n = V3(X.nor[i], X.nor[i + 1], X.nor[i + 2]).transformDirection(m); wp.push(w.x, w.y, w.z); wn.push(n.x, n.y, n.z); } for (const v of X.idx) I.push(q + v); }
       return { pos: P, nor, rgb, glo, idx: I, bi, bw, names, wp, wn };
     }
     return lods ? lods.map(run) : run(verts, 0);
