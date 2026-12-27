@@ -1,0 +1,28 @@
+{
+  "version": "1.3.0",
+  "date": "2026-12-27",
+  "notes": {
+    "en": [
+      "Monsters and bosses with smooth bodies and real shadows",
+      "Bigger maps, monsters come from every side",
+      "Ten minute stages, slower levels",
+      "The game offers its own updates"
+    ],
+    "lv": [
+      "Monstri un bosi ar gludiem ķermeņiem un īstām ēnām",
+      "Lielākas kartes, monstri nāk no visām pusēm",
+      "Posmi ap 10 minūtēm, līmeņi krājas lēnāk",
+      "Spēle pati piedāvā atjauninājumus"
+    ]
+  },
+  "android": {
+    "url": "https://raw.githubusercontent.com/Potate094/bog-brawl/main/downloads/1.3.0/BogBrawl.apk",
+    "size": 8751598,
+    "sha256": "9ad099a303f3d88d48b0c5afca96ac7d50c7d0282aeeb5724ae487f78fec504f"
+  },
+  "windows": {
+    "url": "https://raw.githubusercontent.com/Potate094/bog-brawl/main/downloads/1.3.0/BogBrawl-Setup.exe",
+    "size": 100857515,
+    "sha256": "10bf17851154f5492cd456336cb5b8d4cd6c59532c6b670b568c6fd557d0f35c"
+  }
+}

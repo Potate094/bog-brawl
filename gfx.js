@@ -8,8 +8,8 @@ const GFX = (() => {
     { fog: '#b4d3e0', sun: '#fff0d2', haze: '#e8dcb8', b: '#a8d4ec', c: '#3f7cc0', hemi: '#dcebff', L: [1, 1, 1], disc: [12, 10, 7], i: 2.5, h: .8, e: 1 },
     { fog: '#e0a088', sun: '#ffc79a', haze: '#ff9c6b', b: '#f2b088', c: '#5a5a9e', hemi: '#ffd9c8', L: [.95, .75, .7], disc: [14, 8, 4], i: 2.3, h: .7, e: .85 },
     { fog: '#3a4f88', sun: '#b4ceff', haze: '#6c8ee8', b: '#44619e', c: '#161e4c', hemi: '#a4b8f4', L: [.38, .5, .82], disc: [5, 6, 8], i: 1.9, h: .85, e: .55 }], [
-    { fog: '#d4e6fa', sun: '#fff6e4', haze: '#d8e8ff', b: '#b8dcff', c: '#5a98e8', hemi: '#eef4ff', L: [1.1, 1.1, 1.15], disc: [14, 12, 8], i: 2.2, h: .75, e: 1 },
-    { fog: '#f6d8c8', sun: '#ffdfae', haze: '#ffcf8a', b: '#ffd2b8', c: '#8a80d0', hemi: '#ffe8dc', L: [1.05, .95, .9], disc: [14, 10, 5], i: 2.2, h: .7, e: .9 },
+    { fog: '#d4e6fa', sun: '#fff6e4', haze: '#d8e8ff', b: '#b8dcff', c: '#5a98e8', hemi: '#eef4ff', L: [.9, .92, 1], disc: [14, 12, 8], i: 1.75, h: .62, e: .9 },
+    { fog: '#f6d8c8', sun: '#ffdfae', haze: '#ffcf8a', b: '#ffd2b8', c: '#8a80d0', hemi: '#ffe8dc', L: [.92, .84, .82], disc: [14, 10, 5], i: 1.85, h: .6, e: .82 },
     { fog: '#8a90d0', sun: '#d8dcff', haze: '#b0a8ff', b: '#8f8fe0', c: '#2c2c78', hemi: '#ccd0ff', L: [.62, .66, .95], disc: [7, 7, 9], i: 1.9, h: .8, e: .65 }], [
     { fog: '#7a3222', sun: '#ffc08a', haze: '#ff7a3a', b: '#b8452a', c: '#3a1016', hemi: '#ffb498', L: [.9, .55, .45], disc: [14, 5, 2], i: 2.3, h: .85, e: .7 },
     { fog: '#6a261c', sun: '#ffa878', haze: '#ff5a2a', b: '#9c3420', c: '#2c0c14', hemi: '#ffa48c', L: [.8, .45, .4], disc: [12, 4, 2], i: 2.1, h: .85, e: .6 },

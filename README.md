@@ -10,7 +10,16 @@ An original 3D survival game for phones held sideways. Pick a hero, survive the 
 
 **Windows:** open `BogBrawl-Setup.exe`. The game gets a desktop icon and starts. If Windows shows a blue warning, click More info, then Run anyway: the file is not signed with a paid certificate.
 
+**Updates:** from version 1.3.0 on, the game checks GitHub when it starts. If there is a newer version, it offers to download and install it. Android asks you to confirm. Your progress stays.
+
 **Keys on a computer:** W A S D to run, mouse drag to look, Space to jump, Shift to slide, Esc to pause, F11 for full screen.
+
+## All versions
+
+| Version | Date | Android | Windows | New |
+| --- | --- | --- | --- | --- |
+| **1.3.0** | 2026-12-27 | [BogBrawl.apk](https://github.com/Potate094/bog-brawl/raw/main/downloads/1.3.0/BogBrawl.apk) | [BogBrawl-Setup.exe](https://github.com/Potate094/bog-brawl/raw/main/downloads/1.3.0/BogBrawl-Setup.exe) | Monsters and bosses with smooth bodies and real shadows. Bigger maps, monsters come from every side. Ten minute stages, slower levels. The game offers its own updates |
+| 1.2.0 | 2026-12-27 | [BogBrawl.apk](https://github.com/Potate094/bog-brawl/raw/main/downloads/1.2.0/BogBrawl.apk) | [BogBrawl-Setup.exe](https://github.com/Potate094/bog-brawl/raw/main/downloads/1.2.0/BogBrawl-Setup.exe) | Co-op, big bosses, nine maps, 28 languages |
 
 ## Play together
 
@@ -64,6 +73,7 @@ The Apps workflow in the Actions tab builds and starts all three. The Android si
 | `game.js` | Game rules, controls, menus |
 | `data.js` | Heroes, weapons, books, items, monsters, story, quests |
 | `models.js` | 3D models, all built in code |
+| `skins.js` | Smooth monster and boss bodies, made from `models.js` and `bosses.js` with `node tools/skin.mjs` |
 | `maps.js` | The nine maps: terrain, plants, landmarks |
 | `bosses.js` | The nine bosses: jointed models and animations |
 | `coop.js` | Connection for playing together |
@@ -72,7 +82,8 @@ The Apps workflow in the Actions tab builds and starts all three. The Android si
 | `audio.js` | Music and sounds, all made in code |
 | `world0.jpg` to `world2.jpg` | Pictures for the world page |
 | `icon.png`, `thumb.png` | Game icon and link picture |
-| `downloads` | Ready game for Android and Windows |
+| `downloads` | Ready game for Android and Windows, every version. `version.json` tells the apps about the newest one |
+| `tools` | `skin.mjs` makes the bodies, `release.mjs` adds a new version and keeps the old ones |
 | `voice` | The storyteller in the intro and the ending, made with ElevenLabs |
 | `media` | Trailer and screenshots |
 | `apps` | Android, Windows and iPhone apps |

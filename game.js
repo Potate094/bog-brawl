@@ -670,6 +670,8 @@ function solids() {
   for (const [k, l] of cells) { const q = l.filter(t => !t.o); q.length ? cells.set(k, q) : cells.delete(k); }
   const put = (o, x, z, r, s, tall) => { const t = { x, z, r, s, tall, mesh: 1, o }, c = key(x, z); cells.has(c) ? cells.get(c).push(t) : cells.set(c, [t]); };
   for (const o of G.chests) if (!o.big) put(o, o.x, o.z, .85, .9); put(G.hearth, G.hearth.x, G.hearth.z, 1.5, 1); for (const o of G.camps) put(o, o.x, o.z, o.k === 'well' ? 2.2 : 1.5, 1.4, true);
+  // no statujas līdz vietai, kur parādās boss, ir klajums, lai koki to neaizsedz
+  for (const l of cells.values()) for (const t of l) if (t.m) { const x = t.x - G.idol.x, z = t.z - G.idol.z, u = clamp(x * sin(G.idol.ry) + z * cos(G.idol.ry), 0, 32), far = hypot(x - sin(G.idol.ry) * u, z - cos(G.idol.ry) * u) > 15; if (far && t.s0) { t.s = t.s0; t.r = t.r0; t.s0 = 0; setTree(t); } else if (!far && !t.s0) { t.s0 = t.s; t.r0 = t.r; t.s = .001; t.r = -9; setTree(t); } }
   const o = G.idol, a = cos(o.ry) * 1.65, b = -sin(o.ry) * 1.65; put(o, o.x + a, o.z + b, .62, 3, true); put(o, o.x - a, o.z - b, .62, 3, true);
 }
 function director(dt) {
