@@ -2,8 +2,6 @@
 name: Apps
 on:
   workflow_dispatch:
-  push:
-    paths: ['apps/**', '.github/workflows/apps.yml']
 permissions:
   contents: read
 concurrency:
